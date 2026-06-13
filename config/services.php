@@ -31,9 +31,10 @@ return [
     ],
 
     'google' => [
-        'client_id' => env('GOOGLE_CLIENT_ID'),
-        'client_secret' => env('GOOGLE_CLIENT_SECRET'),
-        'redirect' => env('GOOGLE_REDIRECT_URI', '/emails/callback/gmail'),
+        'client_id' => env('GOOGLE_AUTH_CLIENT_ID', env('GOOGLE_CLIENT_ID')),
+        'client_secret' => env('GOOGLE_AUTH_CLIENT_SECRET', env('GOOGLE_CLIENT_SECRET')),
+        'redirect' => env('GOOGLE_AUTH_REDIRECT_URI', env('APP_URL') . '/google/callback'),
+        'redirect_uri' => env('GOOGLE_AUTH_REDIRECT_URI', env('APP_URL') . '/google/callback'),
         'api_key' => env('GOOGLE_API_KEY'),
         'search_engine_id' => env('GOOGLE_SEARCH_ENGINE_ID'),
     ],
@@ -54,7 +55,29 @@ return [
 
     'grok' => [
         'api_key' => env('GROK_API_KEY'),
-        'verify_ssl' => filter_var(env('GROK_VERIFY_SSL', true), FILTER_VALIDATE_BOOL)
+        'verify_ssl' => filter_var(env('GROK_VERIFY_SSL', true), FILTER_VALIDATE_BOOL),
+        'video_api_key' => env('XAI_VIDEO_API_KEY', env('GROK_API_KEY')),
+        'video_base_url' => env('XAI_VIDEO_BASE_URL', 'https://api.x.ai/v1'),
+        'video_model' => env('XAI_VIDEO_MODEL', 'grok-imagine-video'),
+        'video_duration' => (int) env('XAI_VIDEO_DURATION', 5),
+        'video_resolution' => env('XAI_VIDEO_RESOLUTION', '480p'),
+        'video_timeout' => (int) env('XAI_VIDEO_TIMEOUT', 900),
+        'video_read_timeout' => (int) env('XAI_VIDEO_READ_TIMEOUT', 900),
+        'video_connect_timeout' => (int) env('XAI_VIDEO_CONNECT_TIMEOUT', 30),
+        'video_poll_attempts' => (int) env('XAI_VIDEO_POLL_ATTEMPTS', 120),
+        'video_poll_delay_seconds' => (int) env('XAI_VIDEO_POLL_DELAY_SECONDS', 5),
+        'video_fallback_to_stability' => filter_var(env('XAI_VIDEO_FALLBACK_TO_STABILITY', false), FILTER_VALIDATE_BOOL),
+    ],
+
+    'video_watermark' => [
+        'enabled' => filter_var(env('VIDEO_WATERMARK_ENABLED', true), FILTER_VALIDATE_BOOL),
+        'required' => filter_var(env('VIDEO_WATERMARK_REQUIRED', true), FILTER_VALIDATE_BOOL),
+        'ffmpeg_binary' => env('VIDEO_FFMPEG_BINARY', 'ffmpeg'),
+        'logo_path' => env('VIDEO_WATERMARK_LOGO_PATH', 'logo.png'),
+        'position' => env('VIDEO_WATERMARK_POSITION', 'bottom-right'),
+        'width' => (int) env('VIDEO_WATERMARK_WIDTH', 140),
+        'margin' => (int) env('VIDEO_WATERMARK_MARGIN', 24),
+        'opacity' => (float) env('VIDEO_WATERMARK_OPACITY', 0.9),
     ],
 
     'deepseek' => [
@@ -136,8 +159,8 @@ return [
     */
     'email_automation' => [
         'gmail' => [
-            'client_id' => env('GOOGLE_CLIENT_ID'),
-            'client_secret' => env('GOOGLE_CLIENT_SECRET'),
+            'client_id' => env('EMAIL_AUTOMATION_GMAIL_CLIENT_ID', env('GOOGLE_CLIENT_ID')),
+            'client_secret' => env('EMAIL_AUTOMATION_GMAIL_CLIENT_SECRET', env('GOOGLE_CLIENT_SECRET')),
             'redirect_uri' => env('EMAIL_AUTOMATION_GMAIL_REDIRECT_URI', env('APP_URL') . '/emails/callback/gmail'),
         ],
         'outlook' => [
@@ -149,6 +172,15 @@ return [
     ],
     'stability_ai' => [
         'api_key' => env('STABILITY_AI_API_KEY',"sk-WyE9b8HobRwjymRf6B5IjUSwbmy6PjgKuTpOGbpKg45HJ8Ok"),
+        'connect_timeout' => (int) env('STABILITY_AI_CONNECT_TIMEOUT', 30),
+        'image_timeout' => (int) env('STABILITY_AI_IMAGE_TIMEOUT', 300),
+        'image_read_timeout' => (int) env('STABILITY_AI_IMAGE_READ_TIMEOUT', 300),
+        'video_timeout' => (int) env('STABILITY_AI_VIDEO_TIMEOUT', 300),
+        'video_read_timeout' => (int) env('STABILITY_AI_VIDEO_READ_TIMEOUT', 300),
+        'video_endpoint' => env('STABILITY_AI_VIDEO_ENDPOINT', 'https://api.stability.ai/v2beta/image-to-video'),
+        'video_fallback_endpoint' => env('STABILITY_AI_VIDEO_FALLBACK_ENDPOINT', 'https://api.stability.ai/v2alpha/generation/image-to-video'),
+        'video_poll_attempts' => (int) env('STABILITY_AI_VIDEO_POLL_ATTEMPTS', 36),
+        'video_poll_delay_seconds' => (int) env('STABILITY_AI_VIDEO_POLL_DELAY_SECONDS', 10),
     ],
 
 ];

@@ -59,6 +59,34 @@ class SessionAuthController extends Controller
         ]);
     }
 
+    public function devLogin(): JsonResponse
+    {
+        abort_unless(app()->environment('local'), 404);
+
+        $user = User::query()->firstOrCreate(
+            ['email' => 'test@kwatiai.local'],
+            [
+                'name' => 'Local Test User',
+                'password' => Hash::make(Str::random(32)),
+                'email_verified_at' => now(),
+            ],
+        );
+
+        if (! $user->hasVerifiedEmail()) {
+            $user->forceFill(['email_verified_at' => now()])->save();
+        }
+
+        $user->tokens()->whereIn('name', self::SPA_TOKEN_NAMES)->delete();
+        $token = $user->createToken('spa:v1')->plainTextToken;
+
+        return response()->json([
+            'success' => true,
+            'user' => $user,
+            'token' => $token,
+            'redirect_to' => '/app',
+        ]);
+    }
+
     public function register(Request $request): JsonResponse
     {
         $validated = $request->validate([

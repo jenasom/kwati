@@ -10,6 +10,6 @@ class DocumentGenerationRequest
         public string $documentType = 'general',
         public string $format = 'pdf',
         public array $options = [],
-        public ?int $chatId = null
+        public string|int|null $chatId = null
     ) {}
 }

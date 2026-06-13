@@ -3,7 +3,7 @@ import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import remarkMath from 'remark-math';
 import rehypeKatex from 'rehype-katex';
-import { Check, ChevronDown, Copy, Download, ExternalLink, FileText, Globe, Loader2 } from 'lucide-react';
+import { Check, ChevronDown, Copy, Download, ExternalLink, FileText, Globe, Loader2, Video } from 'lucide-react';
 import { Prism as SyntaxHighlighter } from 'react-syntax-highlighter';
 import { oneDark } from 'react-syntax-highlighter/dist/esm/styles/prism';
 import 'katex/dist/katex.min.css';
@@ -15,6 +15,15 @@ type Segment =
     | { type: 'sources'; payload: any[] }
     | { type: 'attachments'; payload: any[] }
     | { type: 'suggestions'; payload: string[] };
+
+type PreviewAttachment = {
+    id?: string | number;
+    kind?: string | null;
+    name?: string | null;
+    mime_type?: string | null;
+    url?: string | null;
+    download_url?: string | null;
+};
 
 function dedupeAttachments(items: any[]): any[] {
     const seen = new Set<string>();
@@ -463,15 +472,165 @@ function ImageAttachmentCard({ attachment }: { attachment: any }) {
     );
 }
 
+function VideoAttachmentCard({ attachment }: { attachment: PreviewAttachment }) {
+    const [downloading, setDownloading] = useState(false);
+    const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+    const [previewLoading, setPreviewLoading] = useState(false);
+    const downloadTarget = attachment.download_url || attachment.url;
+    const directPreviewUrl = attachment.url && !isAuthenticatedFileUrl(attachment.url)
+        ? attachment.url
+        : null;
+    const previewTarget = directPreviewUrl || attachment.url || downloadTarget;
+
+    useEffect(() => {
+        if (!previewTarget) {
+            setPreviewUrl(null);
+            setPreviewLoading(false);
+            return;
+        }
+
+        if (directPreviewUrl) {
+            setPreviewUrl(directPreviewUrl);
+            setPreviewLoading(false);
+            return;
+        }
+
+        let cancelled = false;
+        let objectUrl: string | null = null;
+
+        setPreviewLoading(true);
+        setPreviewUrl(null);
+
+        fetch(previewTarget, { headers: authHeaders() })
+            .then((res) => {
+                if (!res.ok) throw new Error('Preview failed');
+                const contentType = res.headers.get('content-type') ?? '';
+                if (contentType.includes('text/html')) throw new Error('Unexpected HTML response');
+                return res.blob();
+            })
+            .then((blob) => {
+                if (cancelled) return;
+                objectUrl = URL.createObjectURL(blob);
+                setPreviewUrl(objectUrl);
+            })
+            .catch(() => {
+                if (!cancelled) setPreviewUrl(null);
+            })
+            .finally(() => {
+                if (!cancelled) setPreviewLoading(false);
+            });
+
+        return () => {
+            cancelled = true;
+            if (objectUrl) URL.revokeObjectURL(objectUrl);
+        };
+    }, [directPreviewUrl, previewTarget]);
+
+    const handleDownload = async () => {
+        if (downloading || !downloadTarget) return;
+        setDownloading(true);
+        try {
+            const res = await fetch(downloadTarget, { headers: authHeaders() });
+            if (!res.ok) throw new Error('Download failed');
+            const blob = await res.blob();
+            const objectUrl = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = objectUrl;
+            a.download = attachment.name || `kwati-video-${Date.now()}.mp4`;
+            a.style.display = 'none';
+            document.body.appendChild(a);
+            a.click();
+            setTimeout(() => {
+                document.body.removeChild(a);
+                URL.revokeObjectURL(objectUrl);
+            }, 1000);
+        } catch {
+            window.open(downloadTarget, '_blank');
+        } finally {
+            setDownloading(false);
+        }
+    };
+
+    return (
+        <div className="relative w-full max-w-2xl overflow-hidden rounded-2xl border border-border/30 bg-black">
+            {previewUrl ? (
+                <video
+                    src={previewUrl}
+                    controls
+                    playsInline
+                    preload="metadata"
+                    className="block aspect-video w-full bg-black object-contain"
+                >
+                    <source src={previewUrl} type={attachment.mime_type || 'video/mp4'} />
+                </video>
+            ) : previewLoading ? (
+                <div className="flex aspect-video w-full items-center justify-center bg-muted/40 text-muted-foreground">
+                    <Loader2 className="h-8 w-8 animate-spin" />
+                </div>
+            ) : (
+                <div className="flex aspect-video w-full items-center justify-center bg-muted/40 text-muted-foreground">
+                    <Video className="h-8 w-8" />
+                </div>
+            )}
+            <div className="flex items-center justify-between gap-3 border-t border-white/10 bg-black/80 px-3 py-2 text-white">
+                <div className="flex min-w-0 items-center gap-2">
+                    <Video className="h-4 w-4 shrink-0 opacity-70" />
+                    <span className="truncate text-xs font-medium">{attachment.name || 'Generated video'}</span>
+                </div>
+                <div className="flex shrink-0 items-center gap-1.5">
+                    {attachment.url && (
+                        <a
+                            href={attachment.url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="flex items-center gap-1.5 rounded-lg bg-white/10 px-2.5 py-1 text-[11px] font-medium text-white backdrop-blur-sm transition hover:bg-white/20"
+                        >
+                            <ExternalLink className="h-3 w-3" />
+                            Open
+                        </a>
+                    )}
+                    <button
+                        type="button"
+                        onClick={handleDownload}
+                        disabled={downloading || !downloadTarget}
+                        className="flex items-center gap-1.5 rounded-lg bg-white/10 px-2.5 py-1 text-[11px] font-medium text-white backdrop-blur-sm transition hover:bg-white/20 disabled:opacity-60"
+                    >
+                        {downloading ? <Loader2 className="h-3 w-3 animate-spin" /> : <Download className="h-3 w-3" />}
+                        Save
+                    </button>
+                </div>
+            </div>
+        </div>
+    );
+}
+
+function isAuthenticatedFileUrl(url: string): boolean {
+    try {
+        return new URL(url, window.location.origin).pathname.startsWith('/api/chat/files/');
+    } catch {
+        return url.startsWith('/api/chat/files/');
+    }
+}
+
 function AttachmentsBlock({ payload }: { payload: any[] }) {
     const images = payload.filter((a) => a.kind === 'image' || a.mime_type?.startsWith('image/'));
-    const files  = payload.filter((a) => a.kind !== 'image' && !a.mime_type?.startsWith('image/'));
+    const videos = payload.filter((a) => a.kind === 'video' || a.mime_type?.startsWith('video/'));
+    const files  = payload.filter((a) =>
+        a.kind !== 'image'
+        && a.kind !== 'video'
+        && !a.mime_type?.startsWith('image/')
+        && !a.mime_type?.startsWith('video/')
+    );
 
     return (
         <div className="mt-3 space-y-3">
             {/* Images — inline preview */}
             {images.map((attachment) => (
                 <ImageAttachmentCard key={attachment.id || attachment.url} attachment={attachment} />
+            ))}
+
+            {videos.map((attachment) => (
+                <VideoAttachmentCard key={attachment.id || attachment.url} attachment={attachment} />
             ))}
 
             {/* Files — authenticated download cards */}
@@ -508,7 +667,7 @@ function SuggestionsBlock({ payload, isLast }: { payload: string[]; isLast: bool
                             new CustomEvent('kwati:suggestion', { detail: suggestion })
                         )
                     }
-                    className="rounded-xl border border-border/60 bg-card px-3.5 py-2 text-left text-[0.8rem] text-muted-foreground transition-colors hover:border-[#8b5cf6]/40 hover:bg-[#8b5cf6]/5 hover:text-foreground"
+                    className="rounded-xl border border-border/60 bg-card px-3.5 py-2 text-left text-[0.8rem] text-muted-foreground shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition-all duration-200 hover:-translate-y-0.5 hover:border-[#8b5cf6]/45 hover:bg-[linear-gradient(135deg,rgba(139,92,246,0.12),rgba(139,92,246,0.03))] hover:text-foreground hover:shadow-[0_14px_28px_rgba(139,92,246,0.12)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8b5cf6]/35 focus-visible:ring-offset-2 focus-visible:ring-offset-background"
                 >
                     {suggestion}
                 </button>

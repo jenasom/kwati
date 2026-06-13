@@ -22,7 +22,7 @@ class StreamingProcessor
         callable $callback,
         array $messages,
         string $model,
-        ?int $chatId = null,
+        string|int|null $chatId = null,
         array $files = [],
     ): array {
         $stream = $response->getBody();
@@ -131,7 +131,7 @@ class StreamingProcessor
         array $messages,
         string $model,
         callable $callback,
-        ?int $chatId = null,
+        string|int|null $chatId = null,
         array $files = [],
     ): void {
         $toolCalls = array_values($toolCalls);
@@ -178,6 +178,10 @@ class StreamingProcessor
                     $toolCompletedData['generated_images'] = $result['images'];
                 }
 
+                if ($functionName === 'generate_video' && isset($result['videos']) && !empty($result['videos'])) {
+                    $toolCompletedData['generated_videos'] = $result['videos'];
+                }
+
                 if ($functionName === 'web_search' && isset($result['results']) && !empty($result['results'])) {
                     $toolCompletedData['search_results'] = $result['results'];
                     $toolCompletedData['search_query'] = $result['query'] ?? null;
@@ -210,7 +214,7 @@ class StreamingProcessor
                 ], false);
             }
 
-            if (!in_array($functionName, ['generate_image', 'edit_image', 'generate_pdf_document', 'generate_word_document', 'generate_powerpoint_presentation'], true)) {
+            if (!in_array($functionName, ['generate_image', 'edit_image', 'generate_video', 'generate_pdf_document', 'generate_word_document', 'generate_powerpoint_presentation'], true)) {
                 $shouldStopAfterTools = false;
             }
         }
@@ -265,7 +269,7 @@ class StreamingProcessor
         array $messages,
         string $model,
         callable $callback,
-        ?int $chatId = null
+        string|int|null $chatId = null
     ): void {
         $callback(['tool_status' => 'continuing_conversation'], false);
 
@@ -384,6 +388,7 @@ class StreamingProcessor
             'web_fetch' => 'Fetching webpage...',
             'generate_image' => 'Generating images...',
             'edit_image' => 'Editing images...',
+            'generate_video' => 'Generating first frame and video...',
             'generate_pdf_document' => 'Creating PDF document...',
             'generate_word_document' => 'Creating Word document...',
             'generate_powerpoint_presentation' => 'Creating PowerPoint presentation...',
@@ -398,6 +403,7 @@ class StreamingProcessor
             'web_fetch' => 'Fetched: ' . $this->truncate($result['title'] ?? 'Unknown'),
             'generate_image' => 'Generated ' . ($result['images_count'] ?? 0) . ' image' . (($result['images_count'] ?? 0) !== 1 ? 's' : ''),
             'edit_image' => 'Edited ' . ($result['output_images_count'] ?? 0) . ' image' . (($result['output_images_count'] ?? 0) !== 1 ? 's' : ''),
+            'generate_video' => 'Generated ' . ($result['videos_count'] ?? 0) . ' video' . (($result['videos_count'] ?? 0) !== 1 ? 's' : ''),
             'generate_pdf_document', 'generate_word_document', 'generate_powerpoint_presentation' => 'Created ' . ($result['format'] ?? ($toolName === 'generate_pdf_document' ? 'PDF' : ($toolName === 'generate_powerpoint_presentation' ? 'PowerPoint' : 'Word'))) . ': ' . $this->truncate($result['title'] ?? 'Document'),
             default => 'Tool execution completed',
         };

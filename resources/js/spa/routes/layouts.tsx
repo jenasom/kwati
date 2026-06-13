@@ -6,6 +6,7 @@ import {
     CircleHelp,
     Code2,
     CreditCard,
+    DatabaseZap,
     Download,
     FileText,
     Globe,
@@ -141,6 +142,7 @@ const workspaceSections = [
         items: [
             { label: 'Kwati Slides', icon: LayoutGrid, badge: 'New', to: '/slides' },
             { label: 'Kwati Docs', icon: FileText, to: '/docs' },
+            { label: 'Kwati Analytics', icon: DatabaseZap, badge: 'New', to: '/analytics' },
             { label: 'Kwati Sheets', icon: Grid2x2 },
             { label: 'Kwati Sites', icon: Globe, badge: 'Beta' },
             { label: 'Kwati Video', icon: Video, badge: 'New' },

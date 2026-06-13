@@ -25,6 +25,10 @@ function formatPrice(value: string | number | null | undefined): string {
     return `$${n.toFixed(0)}`;
 }
 
+function uniqueItems(items: string[]): string[] {
+    return Array.from(new Set(items.filter(Boolean)));
+}
+
 export function Component() {
     const [period, setPeriod] = useState<'monthly' | 'yearly'>('monthly');
 
@@ -67,21 +71,24 @@ export function Component() {
 
             {/* Cards */}
             {plans.isLoading ? (
-                <div className="grid gap-4 sm:grid-cols-3">
-                    {[0, 1, 2].map((i) => (
+                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                    {[0, 1, 2, 3].map((i) => (
                         <div key={i} className="h-80 animate-pulse rounded-2xl border border-border/50 bg-card" />
                     ))}
                 </div>
             ) : (
-                <div className="grid gap-4 sm:grid-cols-3">
+                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                     {plans.data?.plans?.map((plan) => {
                         const price = period === 'yearly' ? plan.yearly_price : plan.monthly_price;
                         const isFeatured = plan.slug === 'pro';
-                        const features = [
-                            ...(plan.features ?? []),
+                        const usageFeatures = [
                             plan.requests_per_day ? `${plan.requests_per_day} requests/day` : 'Unlimited requests',
                             plan.tokens_per_day ? `${plan.tokens_per_day.toLocaleString()} tokens/day` : 'Unlimited tokens',
-                        ].slice(0, 6);
+                        ];
+                        const features = uniqueItems([
+                            ...usageFeatures,
+                            ...(plan.features ?? []),
+                        ]).slice(0, 8);
 
                         return (
                             <div

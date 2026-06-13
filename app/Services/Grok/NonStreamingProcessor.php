@@ -20,7 +20,7 @@ class NonStreamingProcessor
         array $messages,
         string $model,
         array $tools,
-        ?int $chatId = null,
+        string|int|null $chatId = null,
         array $files = [],
     ): string {
         Log::info('Handling tool calls in non-streaming mode: ' . json_encode($toolCalls));

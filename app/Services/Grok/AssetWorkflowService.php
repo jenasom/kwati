@@ -3,19 +3,24 @@
 namespace App\Services\Grok;
 
 use App\Models\Chat;
+use App\Models\ChatMessage;
+use App\Models\ChatMessageAttachment;
 use App\Models\User;
 use App\Services\LimitResponseService;
 use App\Services\PythonDocumentGenerationService;
 use App\Services\StabilityAIImageService;
+use App\Services\StabilityAIVideoService;
 use App\Services\SubscriptionService;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 class AssetWorkflowService
 {
     public function __construct(
         private StabilityAIImageService $stabilityImageService,
+        private StabilityAIVideoService $stabilityVideoService,
         private PythonDocumentGenerationService $documentGenerationService,
         private ?SubscriptionService $subscriptionService = null
     ) {
@@ -219,7 +224,7 @@ class AssetWorkflowService
         string $prompt,
         string $directory = '/user-content/images',
         int $n = 1,
-        ?int $chatId = null,
+        string|int|null $chatId = null,
         string $model = 'sd3.5',
         string $size = '1024x1024'
     ): array {
@@ -239,6 +244,56 @@ class AssetWorkflowService
                 'cfg_scale' => 7.0,
             ]
         );
+    }
+
+    public function handleVideoGeneration(array $arguments, string|int|null $chatId = null): array
+    {
+        try {
+            $prompt = $this->localizePromptToAfrica($arguments['user_prompt']);
+            $motion = $arguments['motion'] ?? 'medium';
+            $motionBucketId = match ($motion) {
+                'low' => 80,
+                'high' => 180,
+                default => 127,
+            };
+
+            Log::info('Grok video generation requested', [
+                'prompt' => substr($prompt, 0, 100),
+                'motion' => $motion,
+                'chat_id' => $chatId,
+            ]);
+
+            if (!$this->resolveExecutionUser(chatId: $chatId)) {
+                throw new \Exception(LimitResponseService::unauthenticated()['message'] ?? 'Please sign in to generate videos.');
+            }
+
+            $firstFrame = $this->resolvePreviousImageFrameForVideo($prompt, $chatId);
+
+            $videoOptions = [
+                'motion' => $motion,
+                'motion_bucket_id' => $arguments['motion_bucket_id'] ?? $motionBucketId,
+                'cfg_scale' => $arguments['cfg_scale'] ?? 1.8,
+                'seed' => $arguments['seed'] ?? null,
+            ];
+
+            if ($firstFrame !== null) {
+                $videoOptions['first_frame_content'] = $firstFrame['content'];
+                $videoOptions['first_frame_source'] = $firstFrame['source'];
+            }
+
+            return $this->stabilityVideoService->generateFromPrompt(
+                prompt: $prompt,
+                options: $videoOptions,
+                chatId: $chatId
+            );
+        } catch (\Exception $e) {
+            Log::error('Grok video generation error: ' . $e->getMessage(), [
+                'arguments' => $arguments,
+                'chat_id' => $chatId,
+            ]);
+
+            throw new \Exception($e->getMessage());
+        }
     }
 
     public function checkImageLimits(int $count = 1, ?User $user = null, string|int|null $chatId = null): ?array
@@ -409,6 +464,87 @@ class AssetWorkflowService
                 'error' => $e->getMessage(),
             ]);
         }
+    }
+
+    private function resolvePreviousImageFrameForVideo(string $prompt, string|int|null $chatId): ?array
+    {
+        if (!$this->isRelativeVideoPrompt($prompt) || $chatId === null) {
+            return null;
+        }
+
+        $assistantMessage = ChatMessage::query()->find($chatId);
+        if (!$assistantMessage instanceof ChatMessage) {
+            return null;
+        }
+
+        $attachment = ChatMessageAttachment::query()
+            ->where('kind', 'image')
+            ->whereNotNull('path')
+            ->whereHas('message', function ($query) use ($assistantMessage): void {
+                $query->where('conversation_id', $assistantMessage->conversation_id)
+                    ->where('created_at', '<', $assistantMessage->created_at);
+            })
+            ->latest('created_at')
+            ->first();
+
+        if (!$attachment instanceof ChatMessageAttachment || !$attachment->path) {
+            return null;
+        }
+
+        foreach (['public', 'local', 'private'] as $diskName) {
+            $disk = Storage::disk($diskName);
+
+            if (!$disk->exists($attachment->path)) {
+                continue;
+            }
+
+            Log::info('Using previous generated image as video first frame', [
+                'attachment_id' => $attachment->id,
+                'disk' => $diskName,
+                'path' => $attachment->path,
+                'chat_id' => $chatId,
+            ]);
+
+            return [
+                'content' => $disk->get($attachment->path),
+                'source' => [
+                    'attachment_id' => $attachment->id,
+                    'disk' => $diskName,
+                    'path' => $attachment->path,
+                    'url' => $attachment->url,
+                ],
+            ];
+        }
+
+        return null;
+    }
+
+    private function isRelativeVideoPrompt(string $prompt): bool
+    {
+        $normalized = Str::lower(trim($prompt));
+
+        if ($normalized === '') {
+            return false;
+        }
+
+        return Str::contains($normalized, [
+            'video of it',
+            'video from it',
+            'animate it',
+            'animate this',
+            'animate that',
+            'make it move',
+            'make this move',
+            'turn it into a video',
+            'turn this into a video',
+            'use the image',
+            'last image',
+            'previous image',
+            'above image',
+            'of it',
+            'of this',
+            'of that',
+        ]);
     }
 
     private function resolveExecutionUser(?User $user = null, string|int|null $chatId = null): ?User

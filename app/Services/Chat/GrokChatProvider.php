@@ -24,7 +24,17 @@ class GrokChatProvider implements ChatProvider
                 if (isset($chunk['tool_status'])) {
                     $toolName = $chunk['tool_name'] ?? 'unknown';
 
-                    if (in_array($chunk['tool_status'], ['executing_tool', 'executing'], true)) {
+                    if ($chunk['tool_status'] === 'tool_calls_detected') {
+                        $detectedToolName = $this->detectToolName($chunk['tool_calls'] ?? []);
+
+                        if ($detectedToolName !== null) {
+                            $onEvent('tool.started', [
+                                'tool_name' => $detectedToolName,
+                                'message' => $this->preparingToolMessage($detectedToolName),
+                                'arguments' => null,
+                            ]);
+                        }
+                    } elseif (in_array($chunk['tool_status'], ['executing_tool', 'executing'], true)) {
                         $onEvent('tool.started', [
                             'tool_name' => $toolName,
                             'message' => $chunk['tool_executing_message'] ?? $chunk['message'] ?? null,
@@ -43,6 +53,7 @@ class GrokChatProvider implements ChatProvider
                             'result' => $chunk['tool_result'] ?? null,
                             'references' => $chunk['references'] ?? [],
                             'generated_images' => $chunk['generated_images'] ?? [],
+                            'generated_videos' => $chunk['generated_videos'] ?? [],
                         ]);
                     }
 
@@ -142,5 +153,28 @@ class GrokChatProvider implements ChatProvider
             fn (array $message, int $index) => $index !== $lastUserIndex,
             ARRAY_FILTER_USE_BOTH
         ));
+    }
+
+    private function detectToolName(array $toolCalls): ?string
+    {
+        foreach (array_reverse($toolCalls) as $toolCall) {
+            $name = $toolCall['function']['name'] ?? null;
+
+            if (is_string($name) && $name !== '') {
+                return $name;
+            }
+        }
+
+        return null;
+    }
+
+    private function preparingToolMessage(string $toolName): string
+    {
+        return match ($toolName) {
+            'generate_image' => 'Preparing image generation...',
+            'generate_video' => 'Preparing video generation...',
+            'edit_image' => 'Preparing image editing...',
+            default => 'Preparing tool...',
+        };
     }
 }

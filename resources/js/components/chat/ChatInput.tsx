@@ -1,6 +1,6 @@
 import type React from "react"
 import {
-    FileUp, Mic, MicOff, SendHorizonal, Square, X,
+    FileUp, MailPlus, Mic, MicOff, SendHorizonal, Square, X,
     Image as ImageIcon, FileText, FileSpreadsheet, File as FileIcon, Paperclip
 } from "lucide-react"
 import {
@@ -358,6 +358,22 @@ export default function ChatInput({
                             {/* Controls */}
                             <div className="flex items-center justify-between px-2.5 pb-2 pt-0.5 border-t border-border/30">
                                 <div className="flex items-center gap-0.5">
+
+                                    {/* Connect Gmail */}
+                                    <Tooltip>
+                                        <TooltipTrigger asChild>
+                                            <Button
+                                                type="button"
+                                                variant="ghost"
+                                                className="h-8 rounded-full border border-red-400/30 bg-red-500/10 px-2.5 text-xs font-semibold text-red-200 hover:bg-red-500/15 hover:text-red-100"
+                                                onClick={() => { window.location.href = "/emails/connect/gmail" }}
+                                            >
+                                                <MailPlus className="mr-1.5 h-4 w-4" />
+                                                Connect Gmail
+                                            </Button>
+                                        </TooltipTrigger>
+                                        <TooltipContent>Connect Gmail</TooltipContent>
+                                    </Tooltip>
 
                                     {/* Attach */}
                                     <Tooltip>

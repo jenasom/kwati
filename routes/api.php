@@ -5,10 +5,12 @@ use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\SessionAuthController;
 use App\Http\Controllers\Api\Chat\ConversationController as ChatConversationController;
+use App\Http\Controllers\Api\Chat\AnalyticsController as ChatAnalyticsController;
 use App\Http\Controllers\Api\Chat\MessageController as ChatMessageController;
 use App\Http\Controllers\Api\SpaVoiceConversationController;
 use App\Http\Controllers\Api\VoiceConversationController;
 use App\Http\Controllers\Api\EmailController;
+use App\Http\Controllers\Api\GmailMcpController;
 use App\Http\Controllers\Api\ImageGenerationController;
 use App\Http\Controllers\Api\SettingsController;
 use App\Http\Controllers\Api\ChatPreferenceController;
@@ -35,6 +37,7 @@ Route::post('/auth/register', [AuthController::class, 'register']);
 Route::prefix('session')->group(function () {
     Route::get('/user', [SessionAuthController::class, 'session'])->name('session.user');
     Route::post('/login', [SessionAuthController::class, 'login'])->name('session.login');
+    Route::post('/dev-login', [SessionAuthController::class, 'devLogin'])->name('session.dev-login');
     Route::post('/register', [SessionAuthController::class, 'register'])->name('session.register');
     Route::post('/forgot-password', [SessionAuthController::class, 'forgotPassword'])->name('session.password.email');
     Route::post('/reset-password', [SessionAuthController::class, 'resetPassword'])->name('session.password.reset');
@@ -72,6 +75,8 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('/conversations/{conversation}/export', [ChatConversationController::class, 'export'])->name('chat.api.conversations.export');
         Route::patch('/conversations/{conversation}', [ChatConversationController::class, 'update'])->name('chat.api.conversations.update');
         Route::delete('/conversations/{conversation}', [ChatConversationController::class, 'destroy'])->name('chat.api.conversations.destroy');
+        Route::post('/analytics/analyze', [ChatAnalyticsController::class, 'analyze'])->name('chat.api.analytics.analyze');
+        Route::get('/analytics/conversations/{conversation}/export', [ChatAnalyticsController::class, 'export'])->name('chat.api.analytics.export');
         Route::post('/messages', [ChatMessageController::class, 'store'])->name('chat.api.messages.store');
         Route::post('/messages/stream', [ChatMessageController::class, 'storeStream'])->name('chat.api.messages.stream');
         Route::get('/messages/stream', fn () => response()->json(['error' => 'Use POST to this endpoint.'], 405))->name('chat.api.messages.stream.get-guard');
@@ -149,6 +154,8 @@ Route::middleware('auth:sanctum')->group(function () {
     // Email
     Route::prefix('email')->group(function () {
         Route::get('/accounts', [EmailController::class, 'listAccounts']);
+        Route::get('/gmail/connect-url', [EmailController::class, 'gmailConnectUrl']);
+        Route::post('/agent', [EmailController::class, 'agent']);
         Route::post('/accounts', [EmailController::class, 'addAccount']);
         Route::put('/accounts/{id}', [EmailController::class, 'updateAccount']);
         Route::delete('/accounts/{id}', [EmailController::class, 'deleteAccount']);
@@ -158,6 +165,8 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::put('/emails/{id}/read', [EmailController::class, 'markAsRead']);
         Route::post('/accounts/{accountId}/sync', [EmailController::class, 'syncEmails']);
     });
+
+    Route::post('/mcp/gmail', [GmailMcpController::class, 'handle'])->name('mcp.gmail');
 
     Route::prefix('meta')->group(function () {
         Route::get('/dashboard', [MetaAccountController::class, 'dashboard']);

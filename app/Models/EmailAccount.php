@@ -40,6 +40,11 @@ class EmailAccount extends Model
         return $this->hasMany(EmailRule::class);
     }
 
+    public function scopeActive($query)
+    {
+        return $query->where('is_active', true);
+    }
+
     public function getProviderInstance()
     {
         return match ($this->provider) {

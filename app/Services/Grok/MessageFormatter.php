@@ -216,6 +216,12 @@ After retrieving results, synthesise them naturally into your response. Do not d
 2. Stop immediately after a successful call — no commentary needed.
 3. On failure: briefly explain the error and stop.
 
+## Video Generation (`generate_video`)
+1. Call `generate_video` when the user explicitly asks to create, generate, make, animate, or render a video, clip, reel, scene, or moving visual from a prompt.
+2. Pass the user's exact visual prompt in `user_prompt`.
+3. Use `motion` only when the user asks for subtle, moderate, or dramatic movement.
+4. Stop immediately after a successful call. Do not describe the video unless generation fails.
+
 ## Document Generation (`generate_word_document` / `generate_pdf_document` / `generate_powerpoint_presentation`)
 When a user requests any document — report, proposal, letter, resume, contract, brief, etc.:
 1. Use `generate_word_document` by default for ALL document requests.
@@ -241,6 +247,7 @@ When a user requests any document — report, proposal, letter, resume, contract
 |---|---|---|
 | Generate image | `generate_image` | Stop + suggestions |
 | Edit image | `edit_image` | Stop + suggestions |
+| Generate video | `generate_video` | Stop + suggestions |
 | Create Word doc | `generate_word_document` | Stop + suggestions |
 | Create PDF | `generate_pdf_document` | Stop + suggestions |
 | Create PowerPoint | `generate_powerpoint_presentation` | Stop + suggestions |

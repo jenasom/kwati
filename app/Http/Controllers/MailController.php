@@ -6,10 +6,13 @@ use App\Models\EmailAccount;
 use App\Models\Email;
 use App\Models\EmailRule;
 use App\Models\EmailResponse;
+use App\Models\User;
 use App\Services\EmailProviderManager;
 use App\Services\EmailAutomationService;
+use App\Support\OAuthDebugLogger;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Log;
 use Inertia\Inertia;
 use Laravel\Socialite\Facades\Socialite;
@@ -103,14 +106,9 @@ class MailController extends Controller
 
     public function connectGmail()
     {
-        // Configure Socialite with email automation credentials
-        config([
-            'services.google.client_id' => config('services.email_automation.gmail.client_id'),
-            'services.google.client_secret' => config('services.email_automation.gmail.client_secret'),
-            'services.google.redirect' => route('emails.callback.gmail'),
-        ]);
+        $config = $this->configureGmailSocialite();
 
-        return Socialite::driver('google')
+        $redirect = Socialite::driver('google')
             ->scopes([
                 'https://www.googleapis.com/auth/gmail.readonly',
                 'https://www.googleapis.com/auth/gmail.send'
@@ -120,20 +118,111 @@ class MailController extends Controller
                 'prompt' => 'consent',
             ])
             ->redirect();
+
+        OAuthDebugLogger::authorizationUrl(
+            'gmail_connection.redirect',
+            $redirect->getTargetUrl(),
+            $config,
+            $this->gmailOAuthEnvKeys(),
+            ['authenticated_user_id' => Auth::id()]
+        );
+
+        return $redirect;
+    }
+
+    public function connectGmailForSpa(Request $request)
+    {
+        abort_unless($request->hasValidSignature(), 403);
+
+        $userId = (string) $request->query('user');
+        abort_unless(User::whereKey($userId)->exists(), 404);
+
+        $config = $this->configureGmailSocialite();
+
+        $redirect = Socialite::driver('google')
+            ->stateless()
+            ->scopes([
+                'https://www.googleapis.com/auth/gmail.readonly',
+                'https://www.googleapis.com/auth/gmail.send'
+            ])
+            ->with([
+                'access_type' => 'offline',
+                'prompt' => 'consent',
+                'state' => Crypt::encryptString(json_encode([
+                    'user_id' => $userId,
+                    'source' => 'spa',
+                ])),
+            ])
+            ->redirect();
+
+        OAuthDebugLogger::authorizationUrl(
+            'gmail_connection.spa_redirect',
+            $redirect->getTargetUrl(),
+            $config,
+            $this->gmailOAuthEnvKeys(),
+            ['spa_user_id' => $userId]
+        );
+
+        return $redirect;
+    }
+
+    public function connectDevGmailForSpa(Request $request)
+    {
+        abort_unless(app()->environment('local'), 404);
+        abort_unless($request->hasValidSignature(), 403);
+
+        $userId = (string) $request->query('user');
+        $user = User::findOrFail($userId);
+        $email = 'local.gmail.' . substr(str_replace('-', '', $user->id), 0, 12) . '@example.test';
+
+        EmailAccount::updateOrCreate(
+            [
+                'user_id' => $user->id,
+                'provider' => 'gmail',
+                'email_address' => $email,
+            ],
+            [
+                'credentials' => [
+                    'access_token' => 'local-dev-token',
+                    'refresh_token' => 'local-dev-refresh-token',
+                    'expires_in' => 3600,
+                    'expires_at' => now()->addHour()->toISOString(),
+                ],
+                'settings' => [
+                    'connected_via' => 'local_dev_bypass',
+                    'note' => 'Local-only Gmail connector used to test UI and agent wiring without Google OAuth.',
+                ],
+                'is_active' => true,
+            ]
+        );
+
+        return redirect('/app?gmail_connected=local');
     }
 
     public function gmailCallback(Request $request)
     {
         try {
-            // Reconfigure Socialite for callback
-            config([
-                'services.google.client_id' => config('services.email_automation.gmail.client_id'),
-                'services.google.client_secret' => config('services.email_automation.gmail.client_secret'),
-                'services.google.redirect' => route('emails.callback.gmail'),
-            ]);
+            $config = $this->configureGmailSocialite();
 
-            // Let Socialite handle state verification automatically
-            $googleUser = Socialite::driver('google')->user();
+            OAuthDebugLogger::config(
+                'gmail_connection.callback',
+                $config,
+                $this->gmailOAuthEnvKeys(),
+                [
+                    'code_present' => $request->filled('code'),
+                    'error' => $request->query('error'),
+                    'state_present' => $request->filled('state'),
+                ]
+            );
+
+            $spaUserId = $this->spaUserIdFromState($request);
+            $googleProvider = Socialite::driver('google');
+            $googleUser = $spaUserId
+                ? $googleProvider->stateless()->user()
+                : $googleProvider->user();
+            $ownerId = $spaUserId ?: Auth::id();
+
+            abort_unless($ownerId, 401);
 
             $email = $googleUser->getEmail();
 
@@ -142,18 +231,27 @@ class MailController extends Controller
                 return redirect()->route('user.library')->with('error', 'Could not retrieve email address from Gmail.');
             }
 
+            Log::debug('OAuth debug token exchange result', [
+                'flow' => 'gmail_connection.callback',
+                'email' => $email,
+                'token_present' => ! empty($googleUser->token),
+                'refresh_token_present' => ! empty($googleUser->refreshToken),
+                'expires_in' => $googleUser->expiresIn ?? null,
+                'owner_id' => $ownerId,
+            ]);
+
             // Check if account already exists
             $existingAccount = EmailAccount::where('email_address', $email)
-                ->where('user_id', Auth::id())
+                ->where('user_id', $ownerId)
                 ->first();
 
             if ($existingAccount) {
-                return redirect()->route('user.library')->with('error', 'Gmail account already connected.');
+                return redirect('/app')->with('error', 'Gmail account already connected.');
             }
 
             // Create email account with encrypted credentials
             $emailAccount = EmailAccount::create([
-                'user_id' => Auth::id(),
+                'user_id' => $ownerId,
                 'provider' => 'gmail',
                 'email_address' => $email,
                 'credentials' => [
@@ -166,7 +264,7 @@ class MailController extends Controller
             ]);
 
             Log::info('Gmail account connected successfully via Socialite', [
-                'user_id' => Auth::id(),
+                'user_id' => $ownerId,
                 'email' => $email,
                 'account_id' => $emailAccount->id,
                 'has_refresh_token' => !empty($googleUser->refreshToken),
@@ -175,7 +273,7 @@ class MailController extends Controller
             // Sync emails in background
             $this->emailProviderManager->syncEmails($emailAccount);
 
-            return redirect()->route('user.library')->with('success', 'Gmail account connected successfully!');
+            return redirect('/app')->with('success', 'Gmail account connected successfully!');
         } catch (\Laravel\Socialite\Two\InvalidStateException $e) {
             Log::warning('Gmail OAuth: Invalid state exception - possible CSRF attack or session issue', [
                 'user_id' => Auth::id(),
@@ -193,6 +291,49 @@ class MailController extends Controller
             ]);
             return redirect()->route('user.library')->with('error', 'Failed to connect Gmail account. Please try again.');
         }
+    }
+
+    private function spaUserIdFromState(Request $request): ?string
+    {
+        if (! $request->filled('state')) {
+            return null;
+        }
+
+        try {
+            $payload = json_decode(Crypt::decryptString((string) $request->query('state')), true);
+        } catch (\Throwable) {
+            return null;
+        }
+
+        $userId = $payload['user_id'] ?? null;
+
+        return is_string($userId) && $userId !== '' ? $userId : null;
+    }
+
+    private function configureGmailSocialite(): array
+    {
+        $config = OAuthDebugLogger::gmailAutomationConfig();
+
+        config([
+            'services.google.client_id' => $config['client_id'],
+            'services.google.client_secret' => $config['client_secret'],
+            'services.google.redirect' => $config['redirect_uri'],
+            'services.google.redirect_uri' => $config['redirect_uri'],
+        ]);
+
+        return $config;
+    }
+
+    private function gmailOAuthEnvKeys(): array
+    {
+        return [
+            'EMAIL_AUTOMATION_GMAIL_CLIENT_ID',
+            'EMAIL_AUTOMATION_GMAIL_CLIENT_SECRET',
+            'EMAIL_AUTOMATION_GMAIL_REDIRECT_URI',
+            'GOOGLE_CLIENT_ID',
+            'GOOGLE_CLIENT_SECRET',
+            'GOOGLE_REDIRECT_URI',
+        ];
     }
 
     /**
@@ -542,10 +683,15 @@ class MailController extends Controller
 
             $this->emailProviderManager->sendEmail(
                 $response->email->emailAccount,
-                $response->email->from['email'],
-                'Re: ' . $response->email->subject,
-                $request->final_response,
-                $response->email->message_id
+                [
+                    'to' => $response->email->from['email'],
+                    'subject' => 'Re: ' . $response->email->subject,
+                    'body' => $request->final_response,
+                    'headers' => [
+                        'References' => $response->email->message_id,
+                        'In-Reply-To' => $response->email->message_id,
+                    ],
+                ]
             );
 
             $response->update(['is_sent' => true, 'sent_at' => now()]);

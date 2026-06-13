@@ -39,9 +39,11 @@ class EnhancedImageGenerationService
         string $size = '1024x1024',
         string $quality = 'standard',
         string $style = 'vivid',
-        ?int $chatId = null,
+        string|int|null $chatId = null,
         array $uploadedFiles = []
     ): array {
+        @set_time_limit(0);
+
         $user = Auth::user();
         $localizedPrompt = $this->localizePromptToAfrica($prompt);
 

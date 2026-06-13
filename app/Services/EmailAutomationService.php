@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\Email;
+use App\Models\EmailAccount;
 use App\Models\EmailResponse;
 use App\Models\EmailRule;
 use App\Services\EmailProviderManager;
@@ -53,6 +54,80 @@ class EmailAutomationService
                 'error' => $e->getMessage()
             ]);
         }
+    }
+
+    public function syncAccount(EmailAccount $account, int $limit = 25, bool $process = true): array
+    {
+        $emails = $this->emailManager->syncEmails(
+            $account,
+            max(1, min($limit, 100)),
+            $account->last_synced_at?->format('Y-m-d H:i:s')
+        );
+
+        if ($process && $emails->isNotEmpty()) {
+            $this->processIncomingEmails($emails);
+        }
+
+        return [
+            'synced_count' => $emails->count(),
+            'processed_count' => $process ? $emails->count() : 0,
+            'emails' => $emails,
+        ];
+    }
+
+    public function analyzeUnreadForAccount(EmailAccount $account, int $limit = 10): array
+    {
+        $emails = $account->emails()
+            ->where('is_read', false)
+            ->latest('received_at')
+            ->limit(max(1, min($limit, 50)))
+            ->get();
+
+        foreach ($emails as $email) {
+            $this->processEmail($email);
+        }
+
+        return [
+            'processed_count' => $emails->count(),
+            'emails' => $emails->fresh(),
+        ];
+    }
+
+    public function draftReply(Email $email, array $options = []): EmailResponse
+    {
+        $prompt = $this->buildResponsePrompt($email, [
+            'tone' => $options['tone'] ?? 'professional',
+            'length' => $options['length'] ?? 'medium',
+            'style' => $options['style'] ?? 'direct',
+        ]);
+
+        $response = $this->grokApiService->generateChat($prompt, 'grok-4', [], []);
+        $cleanedResponse = $this->cleanResponse($response);
+
+        return EmailResponse::create([
+            'email_id' => $email->id,
+            'email_rule_id' => null,
+            'generated_response' => $cleanedResponse,
+            'final_response' => $cleanedResponse,
+            'is_sent' => false,
+            'metadata' => [
+                'source' => 'email_agent',
+                'tone' => $options['tone'] ?? 'professional',
+                'length' => $options['length'] ?? 'medium',
+                'style' => $options['style'] ?? 'direct',
+            ],
+        ]);
+    }
+
+    public function sendEmail(EmailAccount $account, array $data): bool
+    {
+        return $this->emailManager->sendEmail($account, [
+            'to' => $data['to'] ?? [],
+            'cc' => $data['cc'] ?? [],
+            'bcc' => $data['bcc'] ?? [],
+            'subject' => $data['subject'] ?? '',
+            'body' => $data['body'] ?? '',
+        ]);
     }
 
     /**

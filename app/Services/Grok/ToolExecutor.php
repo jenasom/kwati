@@ -15,7 +15,7 @@ class ToolExecutor
     ) {
     }
 
-    public function execute(string $functionName, array $arguments, ?int $chatId = null): array
+    public function execute(string $functionName, array $arguments, string|int|null $chatId = null): array
     {
         try {
             return match ($functionName) {
@@ -23,6 +23,7 @@ class ToolExecutor
                 'web_fetch' => $this->executeWebFetch($arguments),
                 'generate_image' => $this->assetWorkflowService->handleImageGeneration($arguments, $chatId),
                 'edit_image' => $this->assetWorkflowService->handleImageEdit($arguments, $chatId),
+                'generate_video' => $this->assetWorkflowService->handleVideoGeneration($arguments, $chatId),
                 'generate_pdf_document' => $this->assetWorkflowService->generatePdfDocument($arguments, $chatId),
                 'generate_word_document' => $this->assetWorkflowService->generateWordDocument($arguments, $chatId),
                 'generate_powerpoint_presentation' => $this->assetWorkflowService->generatePowerPointPresentation($arguments, $chatId),

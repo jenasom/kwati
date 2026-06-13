@@ -1,4 +1,4 @@
-import { AlertCircle, Check, ChevronDown, ChevronRight, Globe, ImageIcon, Loader2, Search, Terminal, Zap } from 'lucide-react';
+import { AlertCircle, Check, ChevronDown, ChevronRight, Globe, ImageIcon, Loader2, Search, Terminal, Video, Zap } from 'lucide-react';
 import { useState } from 'react';
 
 import type { ChatToolRun } from '@/types/chat';
@@ -7,6 +7,7 @@ const TOOL_META: Record<string, { icon: React.ElementType; label: string }> = {
     web_search:       { icon: Search,    label: 'Searched the web' },
     web_fetch:        { icon: Globe,     label: 'Fetched a page' },
     generate_image:   { icon: ImageIcon, label: 'Generated image' },
+    generate_video:   { icon: Video,     label: 'Generated video' },
     run_code:         { icon: Terminal,  label: 'Ran code' },
     code_execution:   { icon: Terminal,  label: 'Ran code' },
     code_interpreter: { icon: Terminal,  label: 'Code interpreter' },

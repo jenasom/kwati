@@ -9,12 +9,16 @@ use PhpOffice\PhpPresentation\IOFactory;
 use PhpOffice\PhpPresentation\PhpPresentation;
 use PhpOffice\PhpPresentation\Shape\AutoShape;
 use PhpOffice\PhpPresentation\Shape\Chart\Legend;
+use PhpOffice\PhpPresentation\Shape\Chart\Marker;
 use PhpOffice\PhpPresentation\Shape\Chart\Series;
+use PhpOffice\PhpPresentation\Shape\Chart\Type\Area;
 use PhpOffice\PhpPresentation\Shape\Chart\Type\AbstractTypeBar;
 use PhpOffice\PhpPresentation\Shape\Chart\Type\Bar;
+use PhpOffice\PhpPresentation\Shape\Chart\Type\Line;
 use PhpOffice\PhpPresentation\Shape\Chart\Type\Pie;
 use PhpOffice\PhpPresentation\Shape\Drawing\Base64 as Base64Drawing;
 use PhpOffice\PhpPresentation\Shape\RichText;
+use PhpOffice\PhpPresentation\Slide\Transition;
 use PhpOffice\PhpPresentation\Slide\Background\Color as BackgroundColor;
 use PhpOffice\PhpPresentation\Style\Alignment;
 use PhpOffice\PhpPresentation\Style\Bullet;
@@ -232,10 +236,16 @@ class PythonDocumentGenerationService
             ->setSubject($documentType);
 
         $slides = $this->presentationSlidesFromMarkdown($title, $contentMarkdown);
-        $this->fillTitleSlide($presentation->getSlide(0), $title, $documentType, $designStyles, $logo, $logoPosition);
+        $titleSlide = $presentation->getSlide(0);
+        $this->fillTitleSlide($titleSlide, $title, $documentType, $designStyles, $logo, $logoPosition);
+        $this->addSlideNumber($titleSlide, 1, $this->titleTheme($designStyles));
+        $this->applySlideTransition($titleSlide);
 
         foreach ($slides as $index => $slideData) {
-            $this->fillContentSlide($presentation->createSlide(), $slideData['title'], $slideData['items'], $index, $designStyles, $logo, $logoPosition);
+            $slide = $presentation->createSlide();
+            $this->fillContentSlide($slide, $slideData['title'], $slideData['items'], $index, $designStyles, $logo, $logoPosition);
+            $this->addSlideNumber($slide, $index + 2, $this->slideTheme($index, $designStyles));
+            $this->applySlideTransition($slide);
         }
 
         $outputPath = tempnam(sys_get_temp_dir(), 'kwati-presentation-') . '.pptx';
@@ -2134,74 +2144,84 @@ class PythonDocumentGenerationService
     private function fillChartSlide($slide, string $title, array $chartData, array $theme, int $variant): void
     {
         if ($variant === 1) {
-            $this->addFilledShape($slide, 330, 136, 540, 336, 'FFFFFFFF');
-            $this->addFilledShape($slide, 330, 136, 540, 10, $chartData['accent']);
-            $chartX = 350;
-            $chartWidth = 500;
+            $this->addFilledShape($slide, 318, 124, 566, 356, 'FFF8FAFC');
+            $this->addFilledShape($slide, 330, 136, 540, 332, 'FFFFFFFF');
+            $this->addFilledShape($slide, 330, 136, 540, 8, $chartData['accent']);
+            $chartX = $chartData['type'] === 'pie' ? 346 : 352;
+            $chartWidth = $chartData['type'] === 'pie' ? 276 : 494;
         } else {
-            $this->addFilledShape($slide, 96, 138, 768, 330, 'FFFFFFFF');
-            $this->addFilledShape($slide, 96, 138, 768, 10, $chartData['accent']);
-            $chartX = 120;
-            $chartWidth = 720;
+            $this->addFilledShape($slide, 82, 124, 796, 356, 'FFF7FAFC');
+            $this->addFilledShape($slide, 96, 138, 768, 332, 'FFFFFFFF');
+            $this->addFilledShape($slide, 96, 138, 768, 8, $chartData['accent']);
+            $chartX = $chartData['type'] === 'pie' ? 122 : 126;
+            $chartWidth = $chartData['type'] === 'pie' ? 350 : 704;
         }
+
+        $chartHeading = $slide->createRichTextShape()
+            ->setHeight(28)
+            ->setWidth($chartWidth)
+            ->setOffsetX($chartX)
+            ->setOffsetY(106);
+        $chartHeading->setAutoFit(RichText::AUTOFIT_NORMAL);
+        $chartHeadingRun = $chartHeading->getActiveParagraph()->createTextRun($chartData['label']);
+        $chartHeadingRun->getFont()
+            ->setName('Aptos Display')
+            ->setBold(true)
+            ->setSize(16)
+            ->setColor(new Color('FF0F172A'));
+
+        $chartSubheading = $slide->createRichTextShape()
+            ->setHeight(22)
+            ->setWidth($chartWidth)
+            ->setOffsetX($chartX)
+            ->setOffsetY(132);
+        $chartSubheading->setAutoFit(RichText::AUTOFIT_NORMAL);
+        $chartSubheadingRun = $chartSubheading->getActiveParagraph()->createTextRun(
+            $chartData['description'] !== ''
+                ? $chartData['description']
+                : match ($chartData['type']) {
+                    'pie' => 'Composition breakdown',
+                    'histogram' => 'Distribution across ranges',
+                    default => 'Category comparison',
+                }
+        );
+        $chartSubheadingRun->getFont()
+            ->setName('Aptos')
+            ->setSize(10)
+            ->setColor(new Color('FF64748B'));
 
         $chart = $slide->createChartShape()
             ->setName($title)
             ->setResizeProportional(false)
-            ->setHeight(300)
+            ->setHeight(250)
             ->setWidth($chartWidth)
             ->setOffsetX($chartX)
-            ->setOffsetY(160);
+            ->setOffsetY(172);
         $chart->setIncludeSpreadsheet(true);
-        $chart->getTitle()->setText($chartData['label']);
-        $chart->getTitle()->getFont()->setSize(16)->setBold(true);
-
-        $series = new Series($chartData['series_title'], $chartData['values']);
-        $series->setShowValue(true);
-
-        foreach (array_values($chartData['colors']) as $index => $color) {
-            $series->getDataPointFill($index)
-                ->setFillType(Fill::FILL_SOLID)
-                ->setStartColor(new Color($color));
-        }
-
-        if ($chartData['type'] === 'pie') {
-            $series->setShowPercentage(true);
-            $series->setShowCategoryName(true);
-            $series->setShowValue(false);
-
-            $type = new Pie();
-            $chart->getLegend()
-                ->setVisible(true)
-                ->setPosition(Legend::POSITION_RIGHT);
-        } else {
-            $series->getFill()
-                ->setFillType(Fill::FILL_SOLID)
-                ->setStartColor(new Color($chartData['accent']));
-
-            $type = (new Bar())
-                ->setBarDirection(AbstractTypeBar::DIRECTION_VERTICAL)
-                ->setBarGrouping(AbstractTypeBar::GROUPING_CLUSTERED)
-                ->setGapWidthPercent($chartData['type'] === 'histogram' ? 30 : 80);
-            $chart->getLegend()->setVisible(false);
-        }
-
-        $type->addSeries($series);
-        $chart->getPlotArea()->setType($type);
+        $chart->getTitle()->setText('');
+        $this->renderEditableChart(
+            $slide,
+            $chart,
+            $chartData,
+            $variant === 1 ? ['x' => 634, 'y' => 188, 'width' => 206] : ['x' => 520, 'y' => 186, 'width' => 304]
+        );
 
         $caption = match ($chartData['type']) {
             'pie' => 'Share of total',
             'histogram' => 'Distribution by range',
+            'line' => 'Trend over time',
+            'area' => 'Cumulative movement over time',
             default => 'Comparison by category',
         };
         $captionShape = $slide->createRichTextShape()
             ->setHeight(35)
-            ->setWidth(360)
+            ->setWidth(420)
             ->setOffsetX($chartX)
-            ->setOffsetY(486);
+            ->setOffsetY(454);
         $captionRun = $captionShape->getActiveParagraph()->createTextRun($caption);
         $captionRun->getFont()
-            ->setSize(12)
+            ->setName('Aptos')
+            ->setSize(11)
             ->setColor(new Color('FF64748B'));
     }
 
@@ -2659,8 +2679,10 @@ class PythonDocumentGenerationService
 
     private function fillTemplateRealChartSlide($slide, string $title, array $chartData, array $theme): void
     {
-        $this->addFilledShape($slide, 40, 132, 220, 304, $theme['primary']);
-        $this->addFilledShape($slide, 300, 132, 620, 304, 'FFFFFFFF');
+        $this->addFilledShape($slide, 34, 122, 234, 324, $theme['primary']);
+        $this->addFilledShape($slide, 286, 122, 640, 324, 'FFF8FAFC');
+        $this->addFilledShape($slide, 300, 136, 612, 296, 'FFFFFFFF');
+        $this->addFilledShape($slide, 300, 136, 612, 8, $chartData['accent']);
 
         $summaryShape = $slide->createRichTextShape()
             ->setHeight(220)
@@ -2675,47 +2697,52 @@ class PythonDocumentGenerationService
             default => 'Category comparison',
         });
         $summaryRun->getFont()
-            ->setName('Times New Roman')
+            ->setName('Aptos Display')
             ->setBold(true)
             ->setSize(18)
             ->setColor(new Color('FFFFFFFF'));
 
+        $chartHeading = $slide->createRichTextShape()
+            ->setHeight(28)
+            ->setWidth(548)
+            ->setOffsetX(332)
+            ->setOffsetY(150);
+        $chartHeadingRun = $chartHeading->getActiveParagraph()->createTextRun($chartData['label']);
+        $chartHeadingRun->getFont()
+            ->setName('Aptos Display')
+            ->setBold(true)
+            ->setSize(16)
+            ->setColor(new Color('FF111827'));
+
+        $chartSubheading = $slide->createRichTextShape()
+            ->setHeight(22)
+            ->setWidth(548)
+            ->setOffsetX(332)
+            ->setOffsetY(172);
+        $chartSubheadingRun = $chartSubheading->getActiveParagraph()->createTextRun(
+            $chartData['description'] !== ''
+                ? $chartData['description']
+                : match ($chartData['type']) {
+                    'pie' => 'Composition breakdown',
+                    'histogram' => 'Distribution across ranges',
+                    default => 'Category comparison',
+                }
+        );
+        $chartSubheadingRun->getFont()
+            ->setName('Aptos')
+            ->setSize(10)
+            ->setColor(new Color('FF64748B'));
+
         $chart = $slide->createChartShape()
             ->setName($title)
             ->setResizeProportional(false)
-            ->setHeight(248)
-            ->setWidth(560)
-            ->setOffsetX(330)
-            ->setOffsetY(160);
+            ->setHeight(224)
+            ->setWidth($chartData['type'] === 'pie' ? 292 : 548)
+            ->setOffsetX($chartData['type'] === 'pie' ? 318 : 332)
+            ->setOffsetY(194);
         $chart->setIncludeSpreadsheet(true);
-        $chart->getTitle()->setText($chartData['label']);
-        $chart->getTitle()->getFont()->setSize(16)->setBold(true);
-
-        $series = new Series($chartData['series_title'], $chartData['values']);
-        $series->setShowValue(true);
-
-        foreach (array_values($chartData['colors']) as $pointIndex => $color) {
-            $series->getDataPointFill($pointIndex)
-                ->setFillType(Fill::FILL_SOLID)
-                ->setStartColor(new Color($color));
-        }
-
-        if ($chartData['type'] === 'pie') {
-            $series->setShowPercentage(true);
-            $series->setShowCategoryName(true);
-            $series->setShowValue(false);
-            $type = new Pie();
-            $chart->getLegend()->setVisible(true)->setPosition(Legend::POSITION_RIGHT);
-        } else {
-            $type = (new Bar())
-                ->setBarDirection(AbstractTypeBar::DIRECTION_VERTICAL)
-                ->setBarGrouping(AbstractTypeBar::GROUPING_CLUSTERED)
-                ->setGapWidthPercent($chartData['type'] === 'histogram' ? 30 : 70);
-            $chart->getLegend()->setVisible(false);
-        }
-
-        $type->addSeries($series);
-        $chart->getPlotArea()->setType($type);
+        $chart->getTitle()->setText('');
+        $this->renderEditableChart($slide, $chart, $chartData, ['x' => 628, 'y' => 184, 'width' => 238]);
     }
 
     private function paintTemplateRealSlideDesign($slide, array $theme): void
@@ -2903,6 +2930,226 @@ class PythonDocumentGenerationService
         $shape->getOutline()->getFill()->setFillType(Fill::FILL_NONE);
     }
 
+    private function addPieLegend($slide, array $chartData, int $x, int $y, int $width): void
+    {
+        $values = $chartData['values'] ?? [];
+        $items = array_slice(array_keys($values), 0, 7);
+        $legendHeight = max(118, (count($items) * 34) + 24);
+
+        $legendCard = $slide->createAutoShape()
+            ->setType(AutoShape::TYPE_RECTANGLE)
+            ->setOffsetX($x - 14)
+            ->setOffsetY($y - 16)
+            ->setWidth($width + 28)
+            ->setHeight($legendHeight);
+        $legendCard->getFill()
+            ->setFillType(Fill::FILL_SOLID)
+            ->setStartColor(new Color('FFF8FAFC'));
+        $legendCard->getOutline()->getFill()
+            ->setFillType(Fill::FILL_SOLID)
+            ->setStartColor(new Color('FFE2E8F0'));
+
+        $legendTitle = $slide->createRichTextShape()
+            ->setHeight(20)
+            ->setWidth($width)
+            ->setOffsetX($x)
+            ->setOffsetY($y - 2);
+        $legendTitleRun = $legendTitle->getActiveParagraph()->createTextRun('Category Key');
+        $legendTitleRun->getFont()
+            ->setName('Aptos')
+            ->setBold(true)
+            ->setSize(10)
+            ->setColor(new Color('FF475569'));
+
+        $total = collect(array_values($values))
+            ->filter(fn ($value) => is_numeric($value))
+            ->sum(fn ($value) => (float) $value);
+
+        foreach ($items as $index => $label) {
+            $itemY = $y + 18 + ($index * 34);
+            $color = (string) ($chartData['colors'][$index] ?? 'FF1D4ED8');
+
+            $dot = $slide->createAutoShape()
+                ->setType(AutoShape::TYPE_OVAL)
+                ->setOffsetX($x)
+                ->setOffsetY($itemY + 4)
+                ->setWidth(9)
+                ->setHeight(9);
+            $dot->getFill()
+                ->setFillType(Fill::FILL_SOLID)
+                ->setStartColor(new Color($color));
+            $dot->getOutline()->getFill()->setFillType(Fill::FILL_NONE);
+
+            $labelShape = $slide->createRichTextShape()
+                ->setHeight(28)
+                ->setWidth($width)
+                ->setOffsetX($x + 18)
+                ->setOffsetY($itemY);
+            $labelShape->setAutoFit(RichText::AUTOFIT_NORMAL);
+            $run = $labelShape->getActiveParagraph()->createTextRun(Str::limit(trim($label), 30, '...'));
+            $run->getFont()
+                ->setName('Aptos')
+                ->setSize(10)
+                ->setColor(new Color('FF334155'));
+
+            if ($total > 0) {
+                $value = (float) ($values[$label] ?? 0);
+                $percent = round(($value / $total) * 100);
+
+                $metaShape = $slide->createRichTextShape()
+                    ->setHeight(18)
+                    ->setWidth($width)
+                    ->setOffsetX($x + 18)
+                    ->setOffsetY($itemY + 14);
+                $metaRun = $metaShape->getActiveParagraph()->createTextRun($percent . '%');
+                $metaRun->getFont()
+                    ->setName('Aptos')
+                    ->setSize(8)
+                    ->setColor(new Color('FF64748B'));
+            }
+        }
+    }
+
+    private function renderEditableChart($slide, $chart, array $chartData, array $pieLegendPosition): void
+    {
+        $chartData = $this->normalizeChartDataForPresentation($chartData);
+        $series = new Series($chartData['series_title'], $chartData['values']);
+        $series->setShowValue(false);
+        $series->setLabelPosition(match ($chartData['type']) {
+            'pie' => Series::LABEL_INSIDEEND,
+            'line', 'area' => Series::LABEL_TOP,
+            'histogram' => Series::LABEL_INSIDEEND,
+            default => Series::LABEL_OUTSIDEEND,
+        });
+        $series->setDlblNumFormat($chartData['y_format'] ?? '0');
+        $series->getFont()
+            ->setName('Aptos')
+            ->setSize($chartData['type'] === 'pie' ? 9 : 9)
+            ->setColor(new Color('FF334155'));
+
+        foreach (array_values($chartData['colors']) as $index => $color) {
+            $series->getDataPointFill($index)
+                ->setFillType(Fill::FILL_SOLID)
+                ->setStartColor(new Color($color));
+        }
+
+        if ($chartData['type'] === 'pie') {
+            $series->setShowPercentage(false);
+            $series->setShowCategoryName(false);
+            $series->setShowValue(false);
+            $series->setShowLeaderLines(false);
+
+            $type = new Pie();
+            $chart->getLegend()->setVisible(false);
+            $this->addPieLegend($slide, $chartData, $pieLegendPosition['x'], $pieLegendPosition['y'], $pieLegendPosition['width']);
+        } else {
+            $series->getFill()
+                ->setFillType(Fill::FILL_SOLID)
+                ->setStartColor(new Color($chartData['accent']));
+
+            if (in_array($chartData['type'], ['line', 'area'], true)) {
+                $series->getMarker()
+                    ->setSymbol(Marker::SYMBOL_CIRCLE)
+                    ->setSize(6);
+                $series->getMarker()->getFill()
+                    ->setFillType(Fill::FILL_SOLID)
+                    ->setStartColor(new Color($chartData['accent']));
+            }
+
+            $type = match ($chartData['type']) {
+                'line' => (new Line())->setIsSmooth(true),
+                'area' => new Area(),
+                default => (new Bar())
+                    ->setBarDirection(AbstractTypeBar::DIRECTION_VERTICAL)
+                    ->setBarGrouping(AbstractTypeBar::GROUPING_CLUSTERED)
+                    ->setGapWidthPercent($chartData['type'] === 'histogram' ? 22 : 44),
+            };
+
+            $legend = $chart->getLegend();
+            $legendVisible = !in_array(Str::lower($chartData['series_title'] ?? ''), ['value', 'frequency'], true);
+            $legend->setVisible($legendVisible)
+                ->setPosition(Legend::POSITION_BOTTOM)
+                ->setOffsetY(0.88)
+                ->setHeight(0.12);
+            if ($legendVisible) {
+                $legend->getFont()
+                    ->setName('Aptos')
+                    ->setSize(9)
+                    ->setColor(new Color('FF64748B'));
+            }
+        }
+
+        $type->addSeries($series);
+        $chart->getPlotArea()->setType($type);
+        $this->styleChartAxes($chart, $chartData);
+    }
+
+    private function normalizeChartDataForPresentation(array $chartData): array
+    {
+        $values = array_map(static fn (string $value): float => (float) $value, array_values($chartData['values'] ?? []));
+        $min = $values === [] ? 0.0 : min($values);
+        $max = $values === [] ? 0.0 : max($values);
+        $isPercentageAxis = Str::lower((string) ($chartData['y_axis'] ?? '')) === 'percentage';
+        $lowerLabel = Str::lower((string) ($chartData['label'] ?? ''));
+        $looksRatioScale = $min >= 0 && $max > 0 && $max <= 1.0;
+        $looksAbsoluteMetric = str_contains($lowerLabel, 'revenue')
+            || str_contains($lowerLabel, 'sales')
+            || str_contains($lowerLabel, 'cost')
+            || str_contains($lowerLabel, 'expense')
+            || str_contains($lowerLabel, 'profit')
+            || str_contains($lowerLabel, 'amount');
+
+        if (in_array($chartData['type'] ?? '', ['line', 'area'], true)
+            && Str::lower((string) ($chartData['x_axis'] ?? '')) !== 'period') {
+            $chartData['type'] = 'bar';
+        }
+
+        if (($isPercentageAxis || ($looksRatioScale && !$looksAbsoluteMetric)) && $max > 0) {
+            $chartData['values'] = collect($chartData['values'] ?? [])
+                ->map(fn (string $value): string => (string) round(((float) $value) * 100, 1))
+                ->all();
+            $chartData['y_axis'] = 'Percentage';
+            $chartData['y_format'] = '0.0';
+        }
+
+        return $chartData;
+    }
+
+    private function styleChartAxes($chart, array $chartData): void
+    {
+        if ($chartData['type'] === 'pie') {
+            return;
+        }
+
+        $plotArea = $chart->getPlotArea();
+        $plotArea->setOffsetX(0.08)
+            ->setOffsetY(0.08)
+            ->setHeight(0.74);
+
+        $axisX = $plotArea->getAxisX();
+        $axisX->setTitle($chartData['x_axis'] ?? 'Category');
+        $axisX->getFont()
+            ->setName('Aptos')
+            ->setSize(10)
+            ->setColor(new Color('FF475569'));
+        $axisX->getTickLabelFont()
+            ->setName('Aptos')
+            ->setSize(9)
+            ->setColor(new Color('FF64748B'));
+
+        $axisY = $plotArea->getAxisY();
+        $axisY->setTitle($chartData['y_axis'] ?? 'Value');
+        $axisY->getFont()
+            ->setName('Aptos')
+            ->setSize(10)
+            ->setColor(new Color('FF475569'));
+        $axisY->getTickLabelFont()
+            ->setName('Aptos')
+            ->setSize(9)
+            ->setColor(new Color('FF64748B'));
+        $axisY->setFormatCode($chartData['y_format'] ?? '0');
+    }
+
     private function chartFromSlideContent(string $title, array $items): ?array
     {
         $chartType = $this->detectChartType($title);
@@ -2921,8 +3168,27 @@ class PythonDocumentGenerationService
         }
 
         $values = [];
+        $seriesTitle = $chartType === 'histogram' ? 'Frequency' : 'Value';
+        $xAxis = null;
+        $yAxis = null;
+
         foreach ($items as $item) {
             if ($item['type'] === 'heading') {
+                continue;
+            }
+
+            if (preg_match('/^Series:\s+(.+)$/i', $item['text'], $matches)) {
+                $seriesTitle = trim($matches[1]);
+                continue;
+            }
+
+            if (preg_match('/^X\s*Axis:\s+(.+)$/i', $item['text'], $matches)) {
+                $xAxis = trim($matches[1]);
+                continue;
+            }
+
+            if (preg_match('/^Y\s*Axis:\s+(.+)$/i', $item['text'], $matches)) {
+                $yAxis = trim($matches[1]);
                 continue;
             }
 
@@ -2943,11 +3209,17 @@ class PythonDocumentGenerationService
         return [
             'type' => $chartType,
             'label' => $this->chartTitle($title, $chartType),
-            'series_title' => $chartType === 'histogram' ? 'Frequency' : 'Value',
+            'description' => $this->chartDescriptionFromItems($items),
+            'series_title' => $seriesTitle,
             'values' => $values,
+            'x_axis' => $xAxis ?: $this->defaultXAxisLabel($values),
+            'y_axis' => $yAxis ?: $this->defaultYAxisLabel($title, $values),
+            'y_format' => $this->defaultYAxisFormat($title, $values),
             'accent' => match ($chartType) {
                 'pie' => 'FF2563EB',
                 'histogram' => 'FF7C3AED',
+                'line' => 'FF1D4ED8',
+                'area' => 'FF0F766E',
                 default => 'FF14B8A6',
             },
             'colors' => $this->chartColors(count($values)),
@@ -2960,6 +3232,8 @@ class PythonDocumentGenerationService
 
         return match (true) {
             str_contains($lower, 'pie chart') || preg_match('/\bpie\b/', $lower) => 'pie',
+            str_contains($lower, 'area chart') => 'area',
+            str_contains($lower, 'line chart') || str_contains($lower, 'trend chart') => 'line',
             str_contains($lower, 'histogram') => 'histogram',
             str_contains($lower, 'bar chart') || str_contains($lower, 'column chart') => 'bar',
             default => null,
@@ -2968,30 +3242,181 @@ class PythonDocumentGenerationService
 
     private function chartTitle(string $title, string $chartType): string
     {
-        $clean = trim(preg_replace('/\b(bar chart|column chart|pie chart|histogram|chart)\b/i', '', $title) ?? $title);
+        $clean = trim(preg_replace('/\b(bar chart|column chart|pie chart|line chart|area chart|trend chart|histogram|chart)\b/i', '', $title) ?? $title);
 
         return $clean !== '' ? $clean : Str::headline($chartType);
+    }
+
+    private function chartDescriptionFromItems(array $items): string
+    {
+        foreach ($items as $item) {
+            $text = trim((string) ($item['text'] ?? ''));
+
+            if ($text === '' || $item['type'] === 'heading') {
+                continue;
+            }
+
+            if (preg_match('/^(Series|X\s*Axis|Y\s*Axis):/i', $text) === 1) {
+                continue;
+            }
+
+            if (preg_match('/^(.+?)\s*(?::|=|-|–|—)\s*(-?\d+(?:\.\d+)?)\s*%?$/', $text) === 1) {
+                continue;
+            }
+
+            return Str::limit($text, 120, '...');
+        }
+
+        return '';
+    }
+
+    private function defaultXAxisLabel(array $values): string
+    {
+        $labels = array_keys($values);
+        $temporalMatches = 0;
+
+        foreach ($labels as $label) {
+            $label = Str::lower((string) $label);
+
+            if (preg_match('/\b(q[1-4]|fy\d{2,4}|20\d{2}|19\d{2}|jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec|week|month|quarter|year)\b/', $label) === 1) {
+                $temporalMatches++;
+            }
+        }
+
+        return $temporalMatches >= max(2, (int) ceil(max(count($labels), 1) / 2)) ? 'Period' : 'Category';
+    }
+
+    private function defaultYAxisLabel(string $title, array $values): string
+    {
+        $context = Str::lower($title . ' ' . implode(' ', array_keys($values)));
+
+        return match (true) {
+            str_contains($context, 'share') || str_contains($context, 'rate') || str_contains($context, 'percent') || str_contains($context, 'percentage') => 'Percentage',
+            str_contains($context, 'revenue') || str_contains($context, 'sales') => 'Revenue',
+            str_contains($context, 'cost') || str_contains($context, 'expense') => 'Cost',
+            str_contains($context, 'profit') || str_contains($context, 'margin') => 'Profitability',
+            str_contains($context, 'customer') || str_contains($context, 'user') => 'Count',
+            default => 'Value',
+        };
+    }
+
+    private function defaultYAxisFormat(string $title, array $values): string
+    {
+        $context = Str::lower($title);
+        $numericValues = array_map(static fn (string $value): float => (float) $value, array_values($values));
+        $max = $numericValues === [] ? 0 : max($numericValues);
+
+        if (str_contains($context, 'share') || str_contains($context, 'rate') || str_contains($context, 'percent') || str_contains($context, 'percentage')) {
+            return '0.0';
+        }
+
+        if (str_contains($context, 'revenue') || str_contains($context, 'sales') || str_contains($context, 'cost') || str_contains($context, 'expense')) {
+            return $max >= 1000 ? '#,##0' : '0.00';
+        }
+
+        return $max >= 1000 ? '#,##0' : '0.0';
+    }
+
+    private function addSlideNumber($slide, int $slideNumber, array $theme): void
+    {
+        $shape = $slide->createRichTextShape()
+            ->setHeight(18)
+            ->setWidth(42)
+            ->setOffsetX(890)
+            ->setOffsetY(506);
+        $shape->getActiveParagraph()->getAlignment()->setHorizontal(Alignment::HORIZONTAL_RIGHT);
+        $run = $shape->getActiveParagraph()->createTextRun((string) $slideNumber);
+        $run->getFont()
+            ->setName('Aptos')
+            ->setSize(9)
+            ->setColor(new Color($theme['secondary'] ?? $theme['primary'] ?? 'FF64748B'));
+    }
+
+    private function applySlideTransition($slide): void
+    {
+        $transition = (new Transition())
+            ->setTransitionType(Transition::TRANSITION_FADE)
+            ->setSpeed(Transition::SPEED_FAST);
+
+        $slide->setTransition($transition);
     }
 
     private function chartColors(int $count): array
     {
         $palette = [
-            'FF14B8A6',
-            'FF2563EB',
-            'FFF59E0B',
-            'FFEF4444',
+            'FF1D4ED8',
+            'FF0F766E',
             'FF7C3AED',
-            'FF22C55E',
-            'FF0EA5E9',
-            'FFF97316',
+            'FFEA580C',
+            'FF0891B2',
+            'FFBE123C',
+            'FF4F46E5',
+            'FF15803D',
+            'FFC2410C',
+            'FF0E7490',
+            'FF9333EA',
+            'FFB45309',
+            'FF2563EB',
+            'FF047857',
+            'FFDC2626',
+            'FF4338CA',
         ];
 
         $colors = [];
         for ($index = 0; $index < $count; $index++) {
-            $colors[] = $palette[$index % count($palette)];
+            if ($index < count($palette)) {
+                $colors[] = $palette[$index];
+                continue;
+            }
+
+            $hue = fmod($index * 137.508, 360);
+            $colors[] = $this->hslToArgb($hue, 0.62, 0.48);
         }
 
         return $colors;
+    }
+
+    private function hslToArgb(float $hue, float $saturation, float $lightness): string
+    {
+        $h = $hue / 360;
+        $s = max(0.0, min(1.0, $saturation));
+        $l = max(0.0, min(1.0, $lightness));
+
+        if ($s === 0.0) {
+            $value = (int) round($l * 255);
+
+            return sprintf('FF%02X%02X%02X', $value, $value, $value);
+        }
+
+        $q = $l < 0.5 ? $l * (1 + $s) : $l + $s - ($l * $s);
+        $p = 2 * $l - $q;
+
+        $r = $this->hueToRgb($p, $q, $h + (1 / 3));
+        $g = $this->hueToRgb($p, $q, $h);
+        $b = $this->hueToRgb($p, $q, $h - (1 / 3));
+
+        return sprintf('FF%02X%02X%02X', (int) round($r * 255), (int) round($g * 255), (int) round($b * 255));
+    }
+
+    private function hueToRgb(float $p, float $q, float $t): float
+    {
+        if ($t < 0) {
+            $t += 1;
+        }
+        if ($t > 1) {
+            $t -= 1;
+        }
+        if ($t < 1 / 6) {
+            return $p + (($q - $p) * 6 * $t);
+        }
+        if ($t < 1 / 2) {
+            return $q;
+        }
+        if ($t < 2 / 3) {
+            return $p + (($q - $p) * ((2 / 3) - $t) * 6);
+        }
+
+        return $p;
     }
 
     private function normalizeLogoImage(mixed $logoImage): ?array

@@ -1,9 +1,9 @@
 import { queryParams, type RouteQueryOptions, type RouteDefinition, applyUrlDefaults } from './../../../../../wayfinder'
 /**
 * @see \App\Http\Controllers\Admin\AIModeController::index
-* @see app/Http/Controllers/Admin/AIModeController.php:16
-* @route '/api/admin/ai-modes'
-*/
+ * @see app/Http/Controllers/Admin/AIModeController.php:16
+ * @route '/api/admin/ai-modes'
+ */
 const index1c86c04afa17b554551c5e8fcbacde73 = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
     url: index1c86c04afa17b554551c5e8fcbacde73.url(options),
     method: 'get',
@@ -16,38 +16,37 @@ index1c86c04afa17b554551c5e8fcbacde73.definition = {
 
 /**
 * @see \App\Http\Controllers\Admin\AIModeController::index
-* @see app/Http/Controllers/Admin/AIModeController.php:16
-* @route '/api/admin/ai-modes'
-*/
+ * @see app/Http/Controllers/Admin/AIModeController.php:16
+ * @route '/api/admin/ai-modes'
+ */
 index1c86c04afa17b554551c5e8fcbacde73.url = (options?: RouteQueryOptions) => {
     return index1c86c04afa17b554551c5e8fcbacde73.definition.url + queryParams(options)
 }
 
 /**
 * @see \App\Http\Controllers\Admin\AIModeController::index
-* @see app/Http/Controllers/Admin/AIModeController.php:16
-* @route '/api/admin/ai-modes'
-*/
+ * @see app/Http/Controllers/Admin/AIModeController.php:16
+ * @route '/api/admin/ai-modes'
+ */
 index1c86c04afa17b554551c5e8fcbacde73.get = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
     url: index1c86c04afa17b554551c5e8fcbacde73.url(options),
     method: 'get',
 })
-
 /**
 * @see \App\Http\Controllers\Admin\AIModeController::index
-* @see app/Http/Controllers/Admin/AIModeController.php:16
-* @route '/api/admin/ai-modes'
-*/
+ * @see app/Http/Controllers/Admin/AIModeController.php:16
+ * @route '/api/admin/ai-modes'
+ */
 index1c86c04afa17b554551c5e8fcbacde73.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
     url: index1c86c04afa17b554551c5e8fcbacde73.url(options),
     method: 'head',
 })
 
-/**
+    /**
 * @see \App\Http\Controllers\Admin\AIModeController::index
-* @see app/Http/Controllers/Admin/AIModeController.php:16
-* @route '/admin/ai-modes'
-*/
+ * @see app/Http/Controllers/Admin/AIModeController.php:16
+ * @route '/admin/ai-modes'
+ */
 const index6b0dcc86fd5ba0fb8433f3ed3fecf46b = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
     url: index6b0dcc86fd5ba0fb8433f3ed3fecf46b.url(options),
     method: 'get',
@@ -60,28 +59,27 @@ index6b0dcc86fd5ba0fb8433f3ed3fecf46b.definition = {
 
 /**
 * @see \App\Http\Controllers\Admin\AIModeController::index
-* @see app/Http/Controllers/Admin/AIModeController.php:16
-* @route '/admin/ai-modes'
-*/
+ * @see app/Http/Controllers/Admin/AIModeController.php:16
+ * @route '/admin/ai-modes'
+ */
 index6b0dcc86fd5ba0fb8433f3ed3fecf46b.url = (options?: RouteQueryOptions) => {
     return index6b0dcc86fd5ba0fb8433f3ed3fecf46b.definition.url + queryParams(options)
 }
 
 /**
 * @see \App\Http\Controllers\Admin\AIModeController::index
-* @see app/Http/Controllers/Admin/AIModeController.php:16
-* @route '/admin/ai-modes'
-*/
+ * @see app/Http/Controllers/Admin/AIModeController.php:16
+ * @route '/admin/ai-modes'
+ */
 index6b0dcc86fd5ba0fb8433f3ed3fecf46b.get = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
     url: index6b0dcc86fd5ba0fb8433f3ed3fecf46b.url(options),
     method: 'get',
 })
-
 /**
 * @see \App\Http\Controllers\Admin\AIModeController::index
-* @see app/Http/Controllers/Admin/AIModeController.php:16
-* @route '/admin/ai-modes'
-*/
+ * @see app/Http/Controllers/Admin/AIModeController.php:16
+ * @route '/admin/ai-modes'
+ */
 index6b0dcc86fd5ba0fb8433f3ed3fecf46b.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
     url: index6b0dcc86fd5ba0fb8433f3ed3fecf46b.url(options),
     method: 'head',
@@ -94,9 +92,9 @@ export const index = {
 
 /**
 * @see \App\Http\Controllers\Admin\AIModeController::store
-* @see app/Http/Controllers/Admin/AIModeController.php:107
-* @route '/api/admin/ai-modes'
-*/
+ * @see app/Http/Controllers/Admin/AIModeController.php:107
+ * @route '/api/admin/ai-modes'
+ */
 const store1c86c04afa17b554551c5e8fcbacde73 = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
     url: store1c86c04afa17b554551c5e8fcbacde73.url(options),
     method: 'post',
@@ -109,28 +107,28 @@ store1c86c04afa17b554551c5e8fcbacde73.definition = {
 
 /**
 * @see \App\Http\Controllers\Admin\AIModeController::store
-* @see app/Http/Controllers/Admin/AIModeController.php:107
-* @route '/api/admin/ai-modes'
-*/
+ * @see app/Http/Controllers/Admin/AIModeController.php:107
+ * @route '/api/admin/ai-modes'
+ */
 store1c86c04afa17b554551c5e8fcbacde73.url = (options?: RouteQueryOptions) => {
     return store1c86c04afa17b554551c5e8fcbacde73.definition.url + queryParams(options)
 }
 
 /**
 * @see \App\Http\Controllers\Admin\AIModeController::store
-* @see app/Http/Controllers/Admin/AIModeController.php:107
-* @route '/api/admin/ai-modes'
-*/
+ * @see app/Http/Controllers/Admin/AIModeController.php:107
+ * @route '/api/admin/ai-modes'
+ */
 store1c86c04afa17b554551c5e8fcbacde73.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
     url: store1c86c04afa17b554551c5e8fcbacde73.url(options),
     method: 'post',
 })
 
-/**
+    /**
 * @see \App\Http\Controllers\Admin\AIModeController::store
-* @see app/Http/Controllers/Admin/AIModeController.php:107
-* @route '/admin/ai-modes'
-*/
+ * @see app/Http/Controllers/Admin/AIModeController.php:107
+ * @route '/admin/ai-modes'
+ */
 const store6b0dcc86fd5ba0fb8433f3ed3fecf46b = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
     url: store6b0dcc86fd5ba0fb8433f3ed3fecf46b.url(options),
     method: 'post',
@@ -143,18 +141,18 @@ store6b0dcc86fd5ba0fb8433f3ed3fecf46b.definition = {
 
 /**
 * @see \App\Http\Controllers\Admin\AIModeController::store
-* @see app/Http/Controllers/Admin/AIModeController.php:107
-* @route '/admin/ai-modes'
-*/
+ * @see app/Http/Controllers/Admin/AIModeController.php:107
+ * @route '/admin/ai-modes'
+ */
 store6b0dcc86fd5ba0fb8433f3ed3fecf46b.url = (options?: RouteQueryOptions) => {
     return store6b0dcc86fd5ba0fb8433f3ed3fecf46b.definition.url + queryParams(options)
 }
 
 /**
 * @see \App\Http\Controllers\Admin\AIModeController::store
-* @see app/Http/Controllers/Admin/AIModeController.php:107
-* @route '/admin/ai-modes'
-*/
+ * @see app/Http/Controllers/Admin/AIModeController.php:107
+ * @route '/admin/ai-modes'
+ */
 store6b0dcc86fd5ba0fb8433f3ed3fecf46b.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
     url: store6b0dcc86fd5ba0fb8433f3ed3fecf46b.url(options),
     method: 'post',
@@ -167,9 +165,9 @@ export const store = {
 
 /**
 * @see \App\Http\Controllers\Admin\AIModeController::show
-* @see app/Http/Controllers/Admin/AIModeController.php:58
-* @route '/api/admin/ai-modes/{id}'
-*/
+ * @see app/Http/Controllers/Admin/AIModeController.php:58
+ * @route '/api/admin/ai-modes/{id}'
+ */
 const show4b410dc683be2dd3cf70c2b839889dc6 = (args: { id: string | number } | [id: string | number ] | string | number, options?: RouteQueryOptions): RouteDefinition<'get'> => ({
     url: show4b410dc683be2dd3cf70c2b839889dc6.url(args, options),
     method: 'get',
@@ -182,25 +180,26 @@ show4b410dc683be2dd3cf70c2b839889dc6.definition = {
 
 /**
 * @see \App\Http\Controllers\Admin\AIModeController::show
-* @see app/Http/Controllers/Admin/AIModeController.php:58
-* @route '/api/admin/ai-modes/{id}'
-*/
+ * @see app/Http/Controllers/Admin/AIModeController.php:58
+ * @route '/api/admin/ai-modes/{id}'
+ */
 show4b410dc683be2dd3cf70c2b839889dc6.url = (args: { id: string | number } | [id: string | number ] | string | number, options?: RouteQueryOptions) => {
     if (typeof args === 'string' || typeof args === 'number') {
         args = { id: args }
     }
 
+    
     if (Array.isArray(args)) {
         args = {
-            id: args[0],
-        }
+                    id: args[0],
+                }
     }
 
     args = applyUrlDefaults(args)
 
     const parsedArgs = {
-        id: args.id,
-    }
+                        id: args.id,
+                }
 
     return show4b410dc683be2dd3cf70c2b839889dc6.definition.url
             .replace('{id}', parsedArgs.id.toString())
@@ -209,29 +208,28 @@ show4b410dc683be2dd3cf70c2b839889dc6.url = (args: { id: string | number } | [id:
 
 /**
 * @see \App\Http\Controllers\Admin\AIModeController::show
-* @see app/Http/Controllers/Admin/AIModeController.php:58
-* @route '/api/admin/ai-modes/{id}'
-*/
+ * @see app/Http/Controllers/Admin/AIModeController.php:58
+ * @route '/api/admin/ai-modes/{id}'
+ */
 show4b410dc683be2dd3cf70c2b839889dc6.get = (args: { id: string | number } | [id: string | number ] | string | number, options?: RouteQueryOptions): RouteDefinition<'get'> => ({
     url: show4b410dc683be2dd3cf70c2b839889dc6.url(args, options),
     method: 'get',
 })
-
 /**
 * @see \App\Http\Controllers\Admin\AIModeController::show
-* @see app/Http/Controllers/Admin/AIModeController.php:58
-* @route '/api/admin/ai-modes/{id}'
-*/
+ * @see app/Http/Controllers/Admin/AIModeController.php:58
+ * @route '/api/admin/ai-modes/{id}'
+ */
 show4b410dc683be2dd3cf70c2b839889dc6.head = (args: { id: string | number } | [id: string | number ] | string | number, options?: RouteQueryOptions): RouteDefinition<'head'> => ({
     url: show4b410dc683be2dd3cf70c2b839889dc6.url(args, options),
     method: 'head',
 })
 
-/**
+    /**
 * @see \App\Http\Controllers\Admin\AIModeController::show
-* @see app/Http/Controllers/Admin/AIModeController.php:58
-* @route '/admin/ai-modes/{mode}'
-*/
+ * @see app/Http/Controllers/Admin/AIModeController.php:58
+ * @route '/admin/ai-modes/{mode}'
+ */
 const showd10de2e8bbbc6fff94bcfbd84a490d74 = (args: { mode: string | number } | [mode: string | number ] | string | number, options?: RouteQueryOptions): RouteDefinition<'get'> => ({
     url: showd10de2e8bbbc6fff94bcfbd84a490d74.url(args, options),
     method: 'get',
@@ -244,25 +242,26 @@ showd10de2e8bbbc6fff94bcfbd84a490d74.definition = {
 
 /**
 * @see \App\Http\Controllers\Admin\AIModeController::show
-* @see app/Http/Controllers/Admin/AIModeController.php:58
-* @route '/admin/ai-modes/{mode}'
-*/
+ * @see app/Http/Controllers/Admin/AIModeController.php:58
+ * @route '/admin/ai-modes/{mode}'
+ */
 showd10de2e8bbbc6fff94bcfbd84a490d74.url = (args: { mode: string | number } | [mode: string | number ] | string | number, options?: RouteQueryOptions) => {
     if (typeof args === 'string' || typeof args === 'number') {
         args = { mode: args }
     }
 
+    
     if (Array.isArray(args)) {
         args = {
-            mode: args[0],
-        }
+                    mode: args[0],
+                }
     }
 
     args = applyUrlDefaults(args)
 
     const parsedArgs = {
-        mode: args.mode,
-    }
+                        mode: args.mode,
+                }
 
     return showd10de2e8bbbc6fff94bcfbd84a490d74.definition.url
             .replace('{mode}', parsedArgs.mode.toString())
@@ -271,19 +270,18 @@ showd10de2e8bbbc6fff94bcfbd84a490d74.url = (args: { mode: string | number } | [m
 
 /**
 * @see \App\Http\Controllers\Admin\AIModeController::show
-* @see app/Http/Controllers/Admin/AIModeController.php:58
-* @route '/admin/ai-modes/{mode}'
-*/
+ * @see app/Http/Controllers/Admin/AIModeController.php:58
+ * @route '/admin/ai-modes/{mode}'
+ */
 showd10de2e8bbbc6fff94bcfbd84a490d74.get = (args: { mode: string | number } | [mode: string | number ] | string | number, options?: RouteQueryOptions): RouteDefinition<'get'> => ({
     url: showd10de2e8bbbc6fff94bcfbd84a490d74.url(args, options),
     method: 'get',
 })
-
 /**
 * @see \App\Http\Controllers\Admin\AIModeController::show
-* @see app/Http/Controllers/Admin/AIModeController.php:58
-* @route '/admin/ai-modes/{mode}'
-*/
+ * @see app/Http/Controllers/Admin/AIModeController.php:58
+ * @route '/admin/ai-modes/{mode}'
+ */
 showd10de2e8bbbc6fff94bcfbd84a490d74.head = (args: { mode: string | number } | [mode: string | number ] | string | number, options?: RouteQueryOptions): RouteDefinition<'head'> => ({
     url: showd10de2e8bbbc6fff94bcfbd84a490d74.url(args, options),
     method: 'head',
@@ -296,9 +294,9 @@ export const show = {
 
 /**
 * @see \App\Http\Controllers\Admin\AIModeController::update
-* @see app/Http/Controllers/Admin/AIModeController.php:156
-* @route '/api/admin/ai-modes/{id}'
-*/
+ * @see app/Http/Controllers/Admin/AIModeController.php:156
+ * @route '/api/admin/ai-modes/{id}'
+ */
 const update4b410dc683be2dd3cf70c2b839889dc6 = (args: { id: string | number } | [id: string | number ] | string | number, options?: RouteQueryOptions): RouteDefinition<'put'> => ({
     url: update4b410dc683be2dd3cf70c2b839889dc6.url(args, options),
     method: 'put',
@@ -311,25 +309,26 @@ update4b410dc683be2dd3cf70c2b839889dc6.definition = {
 
 /**
 * @see \App\Http\Controllers\Admin\AIModeController::update
-* @see app/Http/Controllers/Admin/AIModeController.php:156
-* @route '/api/admin/ai-modes/{id}'
-*/
+ * @see app/Http/Controllers/Admin/AIModeController.php:156
+ * @route '/api/admin/ai-modes/{id}'
+ */
 update4b410dc683be2dd3cf70c2b839889dc6.url = (args: { id: string | number } | [id: string | number ] | string | number, options?: RouteQueryOptions) => {
     if (typeof args === 'string' || typeof args === 'number') {
         args = { id: args }
     }
 
+    
     if (Array.isArray(args)) {
         args = {
-            id: args[0],
-        }
+                    id: args[0],
+                }
     }
 
     args = applyUrlDefaults(args)
 
     const parsedArgs = {
-        id: args.id,
-    }
+                        id: args.id,
+                }
 
     return update4b410dc683be2dd3cf70c2b839889dc6.definition.url
             .replace('{id}', parsedArgs.id.toString())
@@ -338,19 +337,19 @@ update4b410dc683be2dd3cf70c2b839889dc6.url = (args: { id: string | number } | [i
 
 /**
 * @see \App\Http\Controllers\Admin\AIModeController::update
-* @see app/Http/Controllers/Admin/AIModeController.php:156
-* @route '/api/admin/ai-modes/{id}'
-*/
+ * @see app/Http/Controllers/Admin/AIModeController.php:156
+ * @route '/api/admin/ai-modes/{id}'
+ */
 update4b410dc683be2dd3cf70c2b839889dc6.put = (args: { id: string | number } | [id: string | number ] | string | number, options?: RouteQueryOptions): RouteDefinition<'put'> => ({
     url: update4b410dc683be2dd3cf70c2b839889dc6.url(args, options),
     method: 'put',
 })
 
-/**
+    /**
 * @see \App\Http\Controllers\Admin\AIModeController::update
-* @see app/Http/Controllers/Admin/AIModeController.php:156
-* @route '/admin/ai-modes/{mode}'
-*/
+ * @see app/Http/Controllers/Admin/AIModeController.php:156
+ * @route '/admin/ai-modes/{mode}'
+ */
 const updated10de2e8bbbc6fff94bcfbd84a490d74 = (args: { mode: string | number } | [mode: string | number ] | string | number, options?: RouteQueryOptions): RouteDefinition<'put'> => ({
     url: updated10de2e8bbbc6fff94bcfbd84a490d74.url(args, options),
     method: 'put',
@@ -363,25 +362,26 @@ updated10de2e8bbbc6fff94bcfbd84a490d74.definition = {
 
 /**
 * @see \App\Http\Controllers\Admin\AIModeController::update
-* @see app/Http/Controllers/Admin/AIModeController.php:156
-* @route '/admin/ai-modes/{mode}'
-*/
+ * @see app/Http/Controllers/Admin/AIModeController.php:156
+ * @route '/admin/ai-modes/{mode}'
+ */
 updated10de2e8bbbc6fff94bcfbd84a490d74.url = (args: { mode: string | number } | [mode: string | number ] | string | number, options?: RouteQueryOptions) => {
     if (typeof args === 'string' || typeof args === 'number') {
         args = { mode: args }
     }
 
+    
     if (Array.isArray(args)) {
         args = {
-            mode: args[0],
-        }
+                    mode: args[0],
+                }
     }
 
     args = applyUrlDefaults(args)
 
     const parsedArgs = {
-        mode: args.mode,
-    }
+                        mode: args.mode,
+                }
 
     return updated10de2e8bbbc6fff94bcfbd84a490d74.definition.url
             .replace('{mode}', parsedArgs.mode.toString())
@@ -390,9 +390,9 @@ updated10de2e8bbbc6fff94bcfbd84a490d74.url = (args: { mode: string | number } | 
 
 /**
 * @see \App\Http\Controllers\Admin\AIModeController::update
-* @see app/Http/Controllers/Admin/AIModeController.php:156
-* @route '/admin/ai-modes/{mode}'
-*/
+ * @see app/Http/Controllers/Admin/AIModeController.php:156
+ * @route '/admin/ai-modes/{mode}'
+ */
 updated10de2e8bbbc6fff94bcfbd84a490d74.put = (args: { mode: string | number } | [mode: string | number ] | string | number, options?: RouteQueryOptions): RouteDefinition<'put'> => ({
     url: updated10de2e8bbbc6fff94bcfbd84a490d74.url(args, options),
     method: 'put',
@@ -405,9 +405,9 @@ export const update = {
 
 /**
 * @see \App\Http\Controllers\Admin\AIModeController::destroy
-* @see app/Http/Controllers/Admin/AIModeController.php:199
-* @route '/api/admin/ai-modes/{id}'
-*/
+ * @see app/Http/Controllers/Admin/AIModeController.php:199
+ * @route '/api/admin/ai-modes/{id}'
+ */
 const destroy4b410dc683be2dd3cf70c2b839889dc6 = (args: { id: string | number } | [id: string | number ] | string | number, options?: RouteQueryOptions): RouteDefinition<'delete'> => ({
     url: destroy4b410dc683be2dd3cf70c2b839889dc6.url(args, options),
     method: 'delete',
@@ -420,25 +420,26 @@ destroy4b410dc683be2dd3cf70c2b839889dc6.definition = {
 
 /**
 * @see \App\Http\Controllers\Admin\AIModeController::destroy
-* @see app/Http/Controllers/Admin/AIModeController.php:199
-* @route '/api/admin/ai-modes/{id}'
-*/
+ * @see app/Http/Controllers/Admin/AIModeController.php:199
+ * @route '/api/admin/ai-modes/{id}'
+ */
 destroy4b410dc683be2dd3cf70c2b839889dc6.url = (args: { id: string | number } | [id: string | number ] | string | number, options?: RouteQueryOptions) => {
     if (typeof args === 'string' || typeof args === 'number') {
         args = { id: args }
     }
 
+    
     if (Array.isArray(args)) {
         args = {
-            id: args[0],
-        }
+                    id: args[0],
+                }
     }
 
     args = applyUrlDefaults(args)
 
     const parsedArgs = {
-        id: args.id,
-    }
+                        id: args.id,
+                }
 
     return destroy4b410dc683be2dd3cf70c2b839889dc6.definition.url
             .replace('{id}', parsedArgs.id.toString())
@@ -447,19 +448,19 @@ destroy4b410dc683be2dd3cf70c2b839889dc6.url = (args: { id: string | number } | [
 
 /**
 * @see \App\Http\Controllers\Admin\AIModeController::destroy
-* @see app/Http/Controllers/Admin/AIModeController.php:199
-* @route '/api/admin/ai-modes/{id}'
-*/
+ * @see app/Http/Controllers/Admin/AIModeController.php:199
+ * @route '/api/admin/ai-modes/{id}'
+ */
 destroy4b410dc683be2dd3cf70c2b839889dc6.delete = (args: { id: string | number } | [id: string | number ] | string | number, options?: RouteQueryOptions): RouteDefinition<'delete'> => ({
     url: destroy4b410dc683be2dd3cf70c2b839889dc6.url(args, options),
     method: 'delete',
 })
 
-/**
+    /**
 * @see \App\Http\Controllers\Admin\AIModeController::destroy
-* @see app/Http/Controllers/Admin/AIModeController.php:199
-* @route '/admin/ai-modes/{mode}'
-*/
+ * @see app/Http/Controllers/Admin/AIModeController.php:199
+ * @route '/admin/ai-modes/{mode}'
+ */
 const destroyd10de2e8bbbc6fff94bcfbd84a490d74 = (args: { mode: string | number } | [mode: string | number ] | string | number, options?: RouteQueryOptions): RouteDefinition<'delete'> => ({
     url: destroyd10de2e8bbbc6fff94bcfbd84a490d74.url(args, options),
     method: 'delete',
@@ -472,25 +473,26 @@ destroyd10de2e8bbbc6fff94bcfbd84a490d74.definition = {
 
 /**
 * @see \App\Http\Controllers\Admin\AIModeController::destroy
-* @see app/Http/Controllers/Admin/AIModeController.php:199
-* @route '/admin/ai-modes/{mode}'
-*/
+ * @see app/Http/Controllers/Admin/AIModeController.php:199
+ * @route '/admin/ai-modes/{mode}'
+ */
 destroyd10de2e8bbbc6fff94bcfbd84a490d74.url = (args: { mode: string | number } | [mode: string | number ] | string | number, options?: RouteQueryOptions) => {
     if (typeof args === 'string' || typeof args === 'number') {
         args = { mode: args }
     }
 
+    
     if (Array.isArray(args)) {
         args = {
-            mode: args[0],
-        }
+                    mode: args[0],
+                }
     }
 
     args = applyUrlDefaults(args)
 
     const parsedArgs = {
-        mode: args.mode,
-    }
+                        mode: args.mode,
+                }
 
     return destroyd10de2e8bbbc6fff94bcfbd84a490d74.definition.url
             .replace('{mode}', parsedArgs.mode.toString())
@@ -499,9 +501,9 @@ destroyd10de2e8bbbc6fff94bcfbd84a490d74.url = (args: { mode: string | number } |
 
 /**
 * @see \App\Http\Controllers\Admin\AIModeController::destroy
-* @see app/Http/Controllers/Admin/AIModeController.php:199
-* @route '/admin/ai-modes/{mode}'
-*/
+ * @see app/Http/Controllers/Admin/AIModeController.php:199
+ * @route '/admin/ai-modes/{mode}'
+ */
 destroyd10de2e8bbbc6fff94bcfbd84a490d74.delete = (args: { mode: string | number } | [mode: string | number ] | string | number, options?: RouteQueryOptions): RouteDefinition<'delete'> => ({
     url: destroyd10de2e8bbbc6fff94bcfbd84a490d74.url(args, options),
     method: 'delete',
@@ -514,9 +516,9 @@ export const destroy = {
 
 /**
 * @see \App\Http\Controllers\Admin\AIModeController::toggleStatus
-* @see app/Http/Controllers/Admin/AIModeController.php:243
-* @route '/api/admin/ai-modes/{id}/toggle'
-*/
+ * @see app/Http/Controllers/Admin/AIModeController.php:243
+ * @route '/api/admin/ai-modes/{id}/toggle'
+ */
 const toggleStatus8939bbd1253be4e5f4d46c6ddb5bd7e8 = (args: { id: string | number } | [id: string | number ] | string | number, options?: RouteQueryOptions): RouteDefinition<'patch'> => ({
     url: toggleStatus8939bbd1253be4e5f4d46c6ddb5bd7e8.url(args, options),
     method: 'patch',
@@ -529,25 +531,26 @@ toggleStatus8939bbd1253be4e5f4d46c6ddb5bd7e8.definition = {
 
 /**
 * @see \App\Http\Controllers\Admin\AIModeController::toggleStatus
-* @see app/Http/Controllers/Admin/AIModeController.php:243
-* @route '/api/admin/ai-modes/{id}/toggle'
-*/
+ * @see app/Http/Controllers/Admin/AIModeController.php:243
+ * @route '/api/admin/ai-modes/{id}/toggle'
+ */
 toggleStatus8939bbd1253be4e5f4d46c6ddb5bd7e8.url = (args: { id: string | number } | [id: string | number ] | string | number, options?: RouteQueryOptions) => {
     if (typeof args === 'string' || typeof args === 'number') {
         args = { id: args }
     }
 
+    
     if (Array.isArray(args)) {
         args = {
-            id: args[0],
-        }
+                    id: args[0],
+                }
     }
 
     args = applyUrlDefaults(args)
 
     const parsedArgs = {
-        id: args.id,
-    }
+                        id: args.id,
+                }
 
     return toggleStatus8939bbd1253be4e5f4d46c6ddb5bd7e8.definition.url
             .replace('{id}', parsedArgs.id.toString())
@@ -556,19 +559,19 @@ toggleStatus8939bbd1253be4e5f4d46c6ddb5bd7e8.url = (args: { id: string | number 
 
 /**
 * @see \App\Http\Controllers\Admin\AIModeController::toggleStatus
-* @see app/Http/Controllers/Admin/AIModeController.php:243
-* @route '/api/admin/ai-modes/{id}/toggle'
-*/
+ * @see app/Http/Controllers/Admin/AIModeController.php:243
+ * @route '/api/admin/ai-modes/{id}/toggle'
+ */
 toggleStatus8939bbd1253be4e5f4d46c6ddb5bd7e8.patch = (args: { id: string | number } | [id: string | number ] | string | number, options?: RouteQueryOptions): RouteDefinition<'patch'> => ({
     url: toggleStatus8939bbd1253be4e5f4d46c6ddb5bd7e8.url(args, options),
     method: 'patch',
 })
 
-/**
+    /**
 * @see \App\Http\Controllers\Admin\AIModeController::toggleStatus
-* @see app/Http/Controllers/Admin/AIModeController.php:243
-* @route '/admin/ai-modes/{mode}/toggle'
-*/
+ * @see app/Http/Controllers/Admin/AIModeController.php:243
+ * @route '/admin/ai-modes/{mode}/toggle'
+ */
 const toggleStatus0da42d6b7284c6cbafbc7c4c50bf7792 = (args: { mode: string | number } | [mode: string | number ] | string | number, options?: RouteQueryOptions): RouteDefinition<'patch'> => ({
     url: toggleStatus0da42d6b7284c6cbafbc7c4c50bf7792.url(args, options),
     method: 'patch',
@@ -581,25 +584,26 @@ toggleStatus0da42d6b7284c6cbafbc7c4c50bf7792.definition = {
 
 /**
 * @see \App\Http\Controllers\Admin\AIModeController::toggleStatus
-* @see app/Http/Controllers/Admin/AIModeController.php:243
-* @route '/admin/ai-modes/{mode}/toggle'
-*/
+ * @see app/Http/Controllers/Admin/AIModeController.php:243
+ * @route '/admin/ai-modes/{mode}/toggle'
+ */
 toggleStatus0da42d6b7284c6cbafbc7c4c50bf7792.url = (args: { mode: string | number } | [mode: string | number ] | string | number, options?: RouteQueryOptions) => {
     if (typeof args === 'string' || typeof args === 'number') {
         args = { mode: args }
     }
 
+    
     if (Array.isArray(args)) {
         args = {
-            mode: args[0],
-        }
+                    mode: args[0],
+                }
     }
 
     args = applyUrlDefaults(args)
 
     const parsedArgs = {
-        mode: args.mode,
-    }
+                        mode: args.mode,
+                }
 
     return toggleStatus0da42d6b7284c6cbafbc7c4c50bf7792.definition.url
             .replace('{mode}', parsedArgs.mode.toString())
@@ -608,9 +612,9 @@ toggleStatus0da42d6b7284c6cbafbc7c4c50bf7792.url = (args: { mode: string | numbe
 
 /**
 * @see \App\Http\Controllers\Admin\AIModeController::toggleStatus
-* @see app/Http/Controllers/Admin/AIModeController.php:243
-* @route '/admin/ai-modes/{mode}/toggle'
-*/
+ * @see app/Http/Controllers/Admin/AIModeController.php:243
+ * @route '/admin/ai-modes/{mode}/toggle'
+ */
 toggleStatus0da42d6b7284c6cbafbc7c4c50bf7792.patch = (args: { mode: string | number } | [mode: string | number ] | string | number, options?: RouteQueryOptions): RouteDefinition<'patch'> => ({
     url: toggleStatus0da42d6b7284c6cbafbc7c4c50bf7792.url(args, options),
     method: 'patch',
@@ -623,9 +627,9 @@ export const toggleStatus = {
 
 /**
 * @see \App\Http\Controllers\Admin\AIModeController::reorder
-* @see app/Http/Controllers/Admin/AIModeController.php:275
-* @route '/api/admin/ai-modes/reorder'
-*/
+ * @see app/Http/Controllers/Admin/AIModeController.php:275
+ * @route '/api/admin/ai-modes/reorder'
+ */
 export const reorder = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
     url: reorder.url(options),
     method: 'post',
@@ -638,18 +642,18 @@ reorder.definition = {
 
 /**
 * @see \App\Http\Controllers\Admin\AIModeController::reorder
-* @see app/Http/Controllers/Admin/AIModeController.php:275
-* @route '/api/admin/ai-modes/reorder'
-*/
+ * @see app/Http/Controllers/Admin/AIModeController.php:275
+ * @route '/api/admin/ai-modes/reorder'
+ */
 reorder.url = (options?: RouteQueryOptions) => {
     return reorder.definition.url + queryParams(options)
 }
 
 /**
 * @see \App\Http\Controllers\Admin\AIModeController::reorder
-* @see app/Http/Controllers/Admin/AIModeController.php:275
-* @route '/api/admin/ai-modes/reorder'
-*/
+ * @see app/Http/Controllers/Admin/AIModeController.php:275
+ * @route '/api/admin/ai-modes/reorder'
+ */
 reorder.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
     url: reorder.url(options),
     method: 'post',
@@ -657,9 +661,9 @@ reorder.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
 
 /**
 * @see \App\Http\Controllers\Admin\AIModeController::create
-* @see app/Http/Controllers/Admin/AIModeController.php:50
-* @route '/admin/ai-modes/create'
-*/
+ * @see app/Http/Controllers/Admin/AIModeController.php:50
+ * @route '/admin/ai-modes/create'
+ */
 export const create = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
     url: create.url(options),
     method: 'get',
@@ -672,28 +676,27 @@ create.definition = {
 
 /**
 * @see \App\Http\Controllers\Admin\AIModeController::create
-* @see app/Http/Controllers/Admin/AIModeController.php:50
-* @route '/admin/ai-modes/create'
-*/
+ * @see app/Http/Controllers/Admin/AIModeController.php:50
+ * @route '/admin/ai-modes/create'
+ */
 create.url = (options?: RouteQueryOptions) => {
     return create.definition.url + queryParams(options)
 }
 
 /**
 * @see \App\Http\Controllers\Admin\AIModeController::create
-* @see app/Http/Controllers/Admin/AIModeController.php:50
-* @route '/admin/ai-modes/create'
-*/
+ * @see app/Http/Controllers/Admin/AIModeController.php:50
+ * @route '/admin/ai-modes/create'
+ */
 create.get = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
     url: create.url(options),
     method: 'get',
 })
-
 /**
 * @see \App\Http\Controllers\Admin\AIModeController::create
-* @see app/Http/Controllers/Admin/AIModeController.php:50
-* @route '/admin/ai-modes/create'
-*/
+ * @see app/Http/Controllers/Admin/AIModeController.php:50
+ * @route '/admin/ai-modes/create'
+ */
 create.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
     url: create.url(options),
     method: 'head',
@@ -701,9 +704,9 @@ create.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
 
 /**
 * @see \App\Http\Controllers\Admin\AIModeController::edit
-* @see app/Http/Controllers/Admin/AIModeController.php:90
-* @route '/admin/ai-modes/{mode}/edit'
-*/
+ * @see app/Http/Controllers/Admin/AIModeController.php:90
+ * @route '/admin/ai-modes/{mode}/edit'
+ */
 export const edit = (args: { mode: string | number } | [mode: string | number ] | string | number, options?: RouteQueryOptions): RouteDefinition<'get'> => ({
     url: edit.url(args, options),
     method: 'get',
@@ -716,25 +719,26 @@ edit.definition = {
 
 /**
 * @see \App\Http\Controllers\Admin\AIModeController::edit
-* @see app/Http/Controllers/Admin/AIModeController.php:90
-* @route '/admin/ai-modes/{mode}/edit'
-*/
+ * @see app/Http/Controllers/Admin/AIModeController.php:90
+ * @route '/admin/ai-modes/{mode}/edit'
+ */
 edit.url = (args: { mode: string | number } | [mode: string | number ] | string | number, options?: RouteQueryOptions) => {
     if (typeof args === 'string' || typeof args === 'number') {
         args = { mode: args }
     }
 
+    
     if (Array.isArray(args)) {
         args = {
-            mode: args[0],
-        }
+                    mode: args[0],
+                }
     }
 
     args = applyUrlDefaults(args)
 
     const parsedArgs = {
-        mode: args.mode,
-    }
+                        mode: args.mode,
+                }
 
     return edit.definition.url
             .replace('{mode}', parsedArgs.mode.toString())
@@ -743,24 +747,22 @@ edit.url = (args: { mode: string | number } | [mode: string | number ] | string 
 
 /**
 * @see \App\Http\Controllers\Admin\AIModeController::edit
-* @see app/Http/Controllers/Admin/AIModeController.php:90
-* @route '/admin/ai-modes/{mode}/edit'
-*/
+ * @see app/Http/Controllers/Admin/AIModeController.php:90
+ * @route '/admin/ai-modes/{mode}/edit'
+ */
 edit.get = (args: { mode: string | number } | [mode: string | number ] | string | number, options?: RouteQueryOptions): RouteDefinition<'get'> => ({
     url: edit.url(args, options),
     method: 'get',
 })
-
 /**
 * @see \App\Http\Controllers\Admin\AIModeController::edit
-* @see app/Http/Controllers/Admin/AIModeController.php:90
-* @route '/admin/ai-modes/{mode}/edit'
-*/
+ * @see app/Http/Controllers/Admin/AIModeController.php:90
+ * @route '/admin/ai-modes/{mode}/edit'
+ */
 edit.head = (args: { mode: string | number } | [mode: string | number ] | string | number, options?: RouteQueryOptions): RouteDefinition<'head'> => ({
     url: edit.url(args, options),
     method: 'head',
 })
-
 const AIModeController = { index, store, show, update, destroy, toggleStatus, reorder, create, edit }
 
 export default AIModeController

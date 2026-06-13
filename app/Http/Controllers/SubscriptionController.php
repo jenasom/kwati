@@ -429,6 +429,7 @@ class SubscriptionController extends Controller
                 'id' => 'paystack',
                 'label' => 'Paystack',
                 'currency' => $this->paystackService->getCheckoutCurrency(),
+                'exchange_rate' => $this->paystackService->getUsdExchangeRate(),
             ];
         }
 
@@ -437,6 +438,7 @@ class SubscriptionController extends Controller
                 'id' => 'stripe',
                 'label' => 'Stripe',
                 'currency' => 'USD',
+                'exchange_rate' => 1,
             ];
         }
 

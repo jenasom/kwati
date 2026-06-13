@@ -762,7 +762,7 @@ class OpenAIImageService
         string $prompt,
         string $directory = '/user-k-content/images',
         int $n = 1,
-        ?int $chatId = null,
+        string|int|null $chatId = null,
         string $model = 'dall-e-3',
         string $size = '1024x1024',
         string $quality = 'standard',

@@ -1,6 +1,6 @@
 import type React from "react"
 import {
-    Bot, CheckSquare, ChevronDown, FileUp, Mic, MicOff, Palette, Plus, Search, SendHorizonal, Square, X,
+    CheckSquare, FileUp, MailPlus, Mic, MicOff, Palette, SendHorizonal, Square, X,
     Image as ImageIcon, FileText, FileSpreadsheet, File as FileIcon, Paperclip
 } from "lucide-react"
 import {
@@ -14,6 +14,7 @@ import ImageToggle from "@/components/chat/ImageToggle"
 import CanvasEditor from "@/components/chat/CanvasEditor"
 import toast from "react-hot-toast"
 import { cn } from "@/lib/utils"
+import { apiRequest } from "@/spa/lib/api"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
@@ -310,6 +311,15 @@ export default function ChatInput({
         addFiles([file])
     }
 
+    const connectGmail = async () => {
+        try {
+            const response = await apiRequest<{ url: string }>("/api/email/gmail/connect-url")
+            window.location.href = response.url
+        } catch (error) {
+            toast.error(error instanceof Error ? error.message : "Unable to start Gmail connection")
+        }
+    }
+
     // ── Layout classes ────────────────────────────────────────────────────────
 
     const wrapperClass = cn(
@@ -429,16 +439,23 @@ export default function ChatInput({
                             />
 
                             <div className="px-3 pb-3 pt-1.5">
-                                <div className="flex flex-wrap items-center justify-between gap-2">
-                                    <div className="flex flex-wrap items-center gap-1.5">
-                                        <Button
-                                            type="button"
-                                            variant="ghost"
-                                            size="icon"
-                                            className="h-9 w-9 rounded-full text-muted-foreground hover:bg-white/6 hover:text-foreground"
-                                        >
-                                            <Plus className="h-4 w-4" />
-                                        </Button>
+                                <div className="flex items-end gap-2">
+                                    <div className="min-w-0 flex-1 overflow-x-auto custom-scrollbar">
+                                        <div className="flex w-max items-center gap-1.5 pr-1">
+                                        <Tooltip>
+                                            <TooltipTrigger asChild>
+                                                <Button
+                                                    type="button"
+                                                    variant="ghost"
+                                                    className="h-9 rounded-full border border-red-400/30 bg-red-500/10 px-3 text-sm font-semibold text-red-200 hover:bg-red-500/15 hover:text-red-100"
+                                                    onClick={connectGmail}
+                                                >
+                                                    <MailPlus className="mr-2 h-4 w-4" />
+                                                    Connect Gmail
+                                                </Button>
+                                            </TooltipTrigger>
+                                            <TooltipContent>Connect Gmail</TooltipContent>
+                                        </Tooltip>
 
                                         <Tooltip>
                                             <TooltipTrigger asChild>
@@ -459,24 +476,6 @@ export default function ChatInput({
                                             </TooltipTrigger>
                                             <TooltipContent>Attach files · paste image</TooltipContent>
                                         </Tooltip>
-
-                                        <Button
-                                            type="button"
-                                            variant="ghost"
-                                            className="h-9 rounded-full px-3 text-sm text-muted-foreground hover:bg-white/6 hover:text-foreground"
-                                        >
-                                            <Bot className="mr-2 h-4 w-4" />
-                                            Agent
-                                        </Button>
-
-                                        <Button
-                                            type="button"
-                                            variant="ghost"
-                                            className="h-9 rounded-full px-3 text-sm text-muted-foreground hover:bg-white/6 hover:text-foreground"
-                                        >
-                                            <Search className="mr-2 h-4 w-4" />
-                                            Search
-                                        </Button>
 
                                         <DropdownMenu>
                                             <Tooltip>
@@ -504,23 +503,25 @@ export default function ChatInput({
                                             </DropdownMenuContent>
                                         </DropdownMenu>
 
-                                        <Tooltip>
-                                            <TooltipTrigger asChild>
-                                                <Button
-                                                    type="button"
-                                                    variant="ghost"
-                                                    size="icon"
-                                                    onClick={() => setShowPowerPointDesigns((current) => !current)}
-                                                    className={cn(
-                                                        "h-9 w-9 rounded-full text-muted-foreground hover:bg-white/6 hover:text-foreground",
-                                                        (showPowerPointDesigns || powerPointDesigns.length > 0) && "bg-white/8 text-foreground hover:text-foreground"
-                                                    )}
-                                                >
-                                                    {powerPointDesigns.length > 0 ? <CheckSquare className="h-4 w-4" /> : <Palette className="h-4 w-4" />}
-                                                </Button>
-                                            </TooltipTrigger>
-                                            <TooltipContent>Choose PowerPoint styles</TooltipContent>
-                                        </Tooltip>
+                                        {layout !== "inline" && (
+                                            <Tooltip>
+                                                <TooltipTrigger asChild>
+                                                    <Button
+                                                        type="button"
+                                                        variant="ghost"
+                                                        size="icon"
+                                                        onClick={() => setShowPowerPointDesigns((current) => !current)}
+                                                        className={cn(
+                                                            "h-9 w-9 rounded-full text-muted-foreground hover:bg-white/6 hover:text-foreground",
+                                                            (showPowerPointDesigns || powerPointDesigns.length > 0) && "bg-white/8 text-foreground hover:text-foreground"
+                                                        )}
+                                                    >
+                                                        {powerPointDesigns.length > 0 ? <CheckSquare className="h-4 w-4" /> : <Palette className="h-4 w-4" />}
+                                                    </Button>
+                                                </TooltipTrigger>
+                                                <TooltipContent>Choose PowerPoint styles</TooltipContent>
+                                            </Tooltip>
+                                        )}
 
                                         <Tooltip>
                                             <TooltipTrigger asChild>
@@ -546,17 +547,10 @@ export default function ChatInput({
                                                 <span className="truncate">{powerPointDesigns.join(", ")}</span>
                                             </span>
                                         )}
+                                        </div>
                                     </div>
 
-                                    <div className="flex items-center gap-2">
-                                        <button
-                                            type="button"
-                                            className="hidden items-center gap-1 rounded-full px-2 py-1 text-sm text-muted-foreground transition-colors hover:bg-white/6 hover:text-foreground md:flex"
-                                        >
-                                            K2.6 Instant
-                                            <ChevronDown className="h-4 w-4" />
-                                        </button>
-
+                                    <div className="ml-auto flex shrink-0 items-center gap-2 self-end">
                                         <Tooltip>
                                             <TooltipTrigger asChild>
                                                 <Button

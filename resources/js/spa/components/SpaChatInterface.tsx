@@ -1,9 +1,14 @@
 import type { ChatAttachment, ChatToolRun, Message } from '@/types/chat';
-import { AlertCircle, ArrowDown, Bot, Code2, FileText, LayoutGrid } from 'lucide-react';
+import { AlertCircle, ArrowDown, Bot, Code2, Megaphone, Palette, Search, Sparkles } from 'lucide-react';
 import { FormEvent, useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
+import { useNavigate } from 'react-router-dom';
 
 import { Alert, AlertDescription } from '@/components/ui/alert';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { cn } from '@/lib/utils';
 import ChatInput from '@/spa/components/SpaChatInput';
 import ChatMessageRenderer from '@/spa/components/ChatMessageRenderer';
 import { apiRequest } from '@/spa/lib/api';
@@ -151,12 +156,17 @@ function reducer(state: ChatState, action: ChatAction): ChatState {
     }
 }
 
-const QUICK_ACTIONS = [
-    { title: 'Write a doc', subtitle: 'Essays, reports, letters', icon: FileText },
-    { title: 'Make slides', subtitle: 'Decks, pitches, talks', icon: LayoutGrid },
-    { title: 'Write code', subtitle: 'Any language, any task', icon: Code2 },
-    { title: 'Build an agent', subtitle: 'Automate workflows', icon: Bot },
-];
+const CHAT_FOCUS_STORAGE_KEY = 'kwati-chat-focus';
+
+const FOCUS_OPTIONS = [
+    { value: 'general', label: 'Default', description: 'General-purpose help across writing, planning, problem-solving, and everyday work.', icon: Sparkles },
+    { value: 'coding', label: 'Coding', description: 'Engineering, debugging, architecture, and implementation help.', icon: Code2 },
+    { value: 'design', label: 'Design', description: 'UI, UX, product flows, layouts, and visual direction.', icon: Palette },
+    { value: 'research', label: 'Research', description: 'Analysis, synthesis, fact-finding, and structured insights.', icon: Search },
+    { value: 'marketing', label: 'Marketing', description: 'Campaigns, messaging, growth ideas, and content strategy.', icon: Megaphone },
+] as const;
+
+type ChatFocus = typeof FOCUS_OPTIONS[number]['value'];
 
 const POWERPOINT_LOGO_IMAGE_TYPES = new Set(['image/png', 'image/jpeg', 'image/gif', 'image/svg+xml']);
 
@@ -253,6 +263,33 @@ function appendPowerPointDesignPreference(prompt: string, selectedDesigns: Power
     return prompt.trim() === '' ? instruction : `${prompt}\n\n${instruction}`;
 }
 
+function appendChatFocusPreference(prompt: string, selectedFocus: ChatFocus | null): string {
+    if (!selectedFocus) {
+        return prompt;
+    }
+
+    const focus = FOCUS_OPTIONS.find((option) => option.value === selectedFocus);
+    if (!focus || focus.value === 'general') {
+        return prompt;
+    }
+
+    const instruction = `The user's current workspace focus is ${focus.label.toLowerCase()}. Prioritize ${focus.description.toLowerCase()} Tailor your response accordingly.`;
+
+    return prompt.trim() === '' ? instruction : `${instruction}\n\nUser request:\n${prompt}`;
+}
+
+function shouldRedirectToAnalytics(prompt: string, hasFiles: boolean): boolean {
+    if (hasFiles) {
+        return false;
+    }
+
+    const normalized = prompt.toLowerCase();
+    const analyticsIntent = /\b(analy[sz]e|analysis|analytics|dashboard|report|insights?)\b/;
+    const dataContext = /\b(data|dataset|csv|excel|spreadsheet|pdf|document|documents|file|files|upload|uploads|sales|revenue|metrics|kpi|inventory|financial)\b/;
+
+    return analyticsIntent.test(normalized) && dataContext.test(normalized);
+}
+
 export default function SpaChatInterface({
     isAuthenticated,
     initialMessages = [],
@@ -264,6 +301,7 @@ export default function SpaChatInterface({
     initialConversationId?: string | null;
     userName?: string;
 }) {
+    const navigate = useNavigate();
     const queryClient = useQueryClient();
     const [state, dispatch] = useReducer(reducer, {
         messages: initialMessages,
@@ -277,6 +315,9 @@ export default function SpaChatInterface({
     const [showScrollBtn, setShowScrollBtn] = useState(false);
     const [userScrolledUp, setUserScrolledUp] = useState(false);
     const [powerPointDesigns, setPowerPointDesigns] = useState<PowerPointDesign[]>([]);
+    const [draftFocus, setDraftFocus] = useState<ChatFocus>('general');
+    const [appliedFocus, setAppliedFocus] = useState<ChatFocus | null>('general');
+    const [showFocusSetup, setShowFocusSetup] = useState(true);
     const inputRef = useRef<HTMLTextAreaElement>(null);
     const scrollRef = useRef<HTMLDivElement>(null);
     const chatTransport = getChatTransport();
@@ -312,6 +353,20 @@ export default function SpaChatInterface({
     useEffect(() => {
         dispatch({ type: 'hydrate', conversationId: initialConversationId, messages: initialMessages });
     }, [initialConversationId, initialMessages]);
+
+    useEffect(() => {
+        if (typeof window === 'undefined') {
+            return;
+        }
+
+        const storedFocus = window.localStorage.getItem(CHAT_FOCUS_STORAGE_KEY) as ChatFocus | null;
+        const isValidFocus = storedFocus && FOCUS_OPTIONS.some((option) => option.value === storedFocus);
+        const nextFocus = isValidFocus ? storedFocus : 'general';
+
+        setDraftFocus(nextFocus);
+        setAppliedFocus(nextFocus);
+        setShowFocusSetup(!isValidFocus);
+    }, []);
 
     // Instant scroll when loading a conversation
     useEffect(() => {
@@ -516,7 +571,8 @@ export default function SpaChatInterface({
         setError(null);
         setIsLoading(true);
         document.dispatchEvent(new CustomEvent('kwati:message-sent'));
-        const promptWithDesigns = appendPowerPointDesignPreference(prompt, powerPointDesigns);
+        const promptWithFocus = appendChatFocusPreference(prompt, appliedFocus);
+        const promptWithDesigns = appendPowerPointDesignPreference(promptWithFocus, powerPointDesigns);
 
         dispatch({
             type: 'user.append',
@@ -616,7 +672,7 @@ export default function SpaChatInterface({
             setIsLoading(false);
             setError(streamError instanceof Error ? streamError.message : 'Could not send message. Please try again.');
         }
-    }, [chatTransport, powerPointDesigns, readEventStream, state.conversationId]);
+    }, [appliedFocus, chatTransport, powerPointDesigns, readEventStream, state.conversationId]);
 
     const handleSubmit = useCallback(async (event: FormEvent, type: 'text' | 'image', attachedFiles?: File[]) => {
         event.preventDefault();
@@ -629,13 +685,18 @@ export default function SpaChatInterface({
                 : 'Please review the attached file.'
         );
 
+        if (!state.conversationId && shouldRedirectToAnalytics(prompt, hasFiles)) {
+            navigate('/analytics');
+            return;
+        }
+
         if (inputRef.current) {
             inputRef.current.value = '';
             inputRef.current.style.height = 'auto';
         }
 
         await sendMessage(prompt, type, attachedFiles);
-    }, [isLoading, sendMessage]);
+    }, [isLoading, navigate, sendMessage, state.conversationId]);
 
     const togglePowerPointDesign = useCallback((design: PowerPointDesign, checked: boolean) => {
         setPowerPointDesigns((current) => {
@@ -650,6 +711,15 @@ export default function SpaChatInterface({
             return current.filter((item) => item !== design);
         });
     }, []);
+
+    const handleApplyFocus = useCallback(() => {
+        setAppliedFocus(draftFocus);
+        setShowFocusSetup(false);
+
+        if (typeof window !== 'undefined') {
+            window.localStorage.setItem(CHAT_FOCUS_STORAGE_KEY, draftFocus);
+        }
+    }, [draftFocus]);
 
     const handleRegenerate = useCallback(async (messageId: string) => {
         setError(null);
@@ -729,17 +799,24 @@ export default function SpaChatInterface({
 
     const welcome = useMemo(() => state.messages.length === 0, [state.messages.length]);
     const firstName = userName?.split(' ')[0];
+    const appliedFocusMeta = appliedFocus ? FOCUS_OPTIONS.find((option) => option.value === appliedFocus) ?? null : null;
 
     return (
-        <div className="relative flex w-full flex-1 flex-col overflow-hidden">
+        <div className="relative flex min-h-0 w-full flex-1 flex-col overflow-hidden">
 
             {/* ── Scrollable message area ── */}
-            <div ref={scrollRef} className="flex-1 overflow-y-auto overscroll-contain pb-48 pt-6 custom-scrollbar">
-                <div className="mx-auto w-full max-w-2xl px-4">
+            <div
+                ref={scrollRef}
+                className={cn(
+                    'min-h-0 flex-1 overflow-y-auto overscroll-contain pt-6 custom-scrollbar',
+                    welcome ? 'pb-8' : 'pb-40 md:pb-44'
+                )}
+            >
+                <div className={cn('mx-auto w-full max-w-2xl px-4', welcome && 'flex min-h-full flex-col justify-center')}>
 
                     {/* Welcome screen */}
                     {welcome && (
-                        <div className="flex min-h-[78vh] flex-col items-center justify-center gap-7 text-center">
+                        <div className="flex flex-col items-center justify-center gap-7 py-6 text-center">
                             <div className="space-y-4">
                                 <div className="flex items-center justify-center">
                                     <div className="flex items-center px-2 py-2">
@@ -754,29 +831,23 @@ export default function SpaChatInterface({
                                 <p className="text-base text-muted-foreground">
                                     {firstName ? `Your AI for everything, ${firstName}. Ask, create, build.` : 'Your AI for everything. Ask, create, build.'}
                                 </p>
-                            </div>
-
-                            <div className="mb-8 grid w-full max-w-[760px] gap-2 sm:grid-cols-2 xl:grid-cols-4">
-                                {QUICK_ACTIONS.map(({ title, subtitle, icon: Icon }) => (
-                                    <button
-                                        key={title}
-                                        type="button"
-                                        className="min-h-[100px] rounded-[20px] border border-border/60 bg-card/45 px-3 py-3 text-left transition-all hover:border-[#6f4cff]/30 hover:bg-accent/35"
-                                        onClick={() => {
-                                            if (inputRef.current) {
-                                                inputRef.current.value = title;
-                                                inputRef.current.focus();
-                                                inputRef.current.dispatchEvent(new Event('input', { bubbles: true }));
-                                            }
-                                        }}
-                                    >
-                                        <Icon className="mb-3 h-4 w-4 text-[#7c5cff]" />
-                                        <div className="space-y-0.5">
-                                            <p className="text-[15px] font-semibold text-foreground">{title}</p>
-                                            <p className="text-[11px] leading-4.5 text-muted-foreground">{subtitle}</p>
-                                        </div>
-                                    </button>
-                                ))}
+                                {appliedFocusMeta ? (
+                                    <div className="flex justify-center gap-2">
+                                        <Badge variant="outline" className="rounded-full border-border/60 bg-background/70 px-3 py-1 text-[11px] uppercase tracking-[0.18em] text-muted-foreground">
+                                            Focus set to {appliedFocusMeta.label}
+                                        </Badge>
+                                        {!showFocusSetup ? (
+                                            <Button
+                                                type="button"
+                                                variant="outline"
+                                                className="rounded-full"
+                                                onClick={() => setShowFocusSetup(true)}
+                                            >
+                                                Change focus
+                                            </Button>
+                                        ) : null}
+                                    </div>
+                                ) : null}
                             </div>
 
                             <div className="w-full max-w-2xl">
@@ -806,6 +877,24 @@ export default function SpaChatInterface({
                             <AlertDescription>{error}</AlertDescription>
                         </Alert>
                     )}
+
+                    {!welcome && appliedFocusMeta ? (
+                        <div className="mb-6 flex items-center justify-between gap-3 rounded-2xl border border-border/50 bg-card/45 px-4 py-3">
+                            <div className="min-w-0">
+                                <p className="text-xs uppercase tracking-[0.18em] text-muted-foreground">Current focus</p>
+                                <p className="mt-1 text-sm font-semibold text-foreground">{appliedFocusMeta.label}</p>
+                                <p className="mt-1 text-xs text-muted-foreground">New prompts in this chat are guided by this workspace focus.</p>
+                            </div>
+                            <div className="flex items-center gap-2">
+                                <Badge variant="outline" className="rounded-full border-[#6f4cff]/30 bg-[#6f4cff]/8 px-3 py-1 text-[#7c5cff]">
+                                    AI tuned
+                                </Badge>
+                                <Button type="button" variant="outline" className="rounded-full" onClick={() => setShowFocusSetup(true)}>
+                                    Change focus
+                                </Button>
+                            </div>
+                        </div>
+                    ) : null}
 
                     {/* Messages */}
                     <div className="space-y-8">
@@ -860,21 +949,80 @@ export default function SpaChatInterface({
             {/* Input pinned to bottom */}
             {!welcome && (
                 <ChatInput
-                    files={files}
-                    handleKeyDown={handleKeyDown}
-                    isAuthenticated={isAuthenticated}
-                    is_processing={isLoading}
-                    layout="floating"
-                    mode={mode}
-                    onSend={handleSubmit}
-                    onClearPowerPointDesigns={() => setPowerPointDesigns([])}
-                    onTogglePowerPointDesign={togglePowerPointDesign}
-                    powerPointDesigns={powerPointDesigns}
-                    ref={inputRef}
-                    setFiles={setFiles}
-                    setMode={(nextMode) => setMode(nextMode as 'text' | 'image')}
-                />
+                        files={files}
+                        handleKeyDown={handleKeyDown}
+                        isAuthenticated={isAuthenticated}
+                        is_processing={isLoading}
+                        layout="floating"
+                        mode={mode}
+                        onSend={handleSubmit}
+                        onClearPowerPointDesigns={() => setPowerPointDesigns([])}
+                        onTogglePowerPointDesign={togglePowerPointDesign}
+                        powerPointDesigns={powerPointDesigns}
+                        ref={inputRef}
+                        setFiles={setFiles}
+                        setMode={(nextMode) => setMode(nextMode as 'text' | 'image')}
+                    />
             )}
+
+            <Dialog open={showFocusSetup} onOpenChange={setShowFocusSetup}>
+                <DialogContent className="max-h-[calc(100vh-2rem)] max-w-3xl overflow-hidden rounded-[28px] border-border/60 p-0">
+                    <div className="flex max-h-[calc(100vh-2rem)] flex-col bg-background">
+                        <DialogHeader>
+                            <DialogTitle className="px-6 pt-6 sm:px-7 sm:pt-7">Choose workspace focus</DialogTitle>
+                            <DialogDescription>
+                                <span className="block px-6 sm:px-7">
+                                    Select what this dashboard should optimize for. The AI will use this focus for new prompts after you apply it.
+                                </span>
+                            </DialogDescription>
+                        </DialogHeader>
+
+                        <div className="mt-6 flex-1 overflow-y-auto px-6 pb-2 sm:px-7">
+                            <div className="grid gap-3 md:grid-cols-2">
+                            {FOCUS_OPTIONS.map(({ value, label, description, icon: Icon }) => {
+                                const isSelected = draftFocus === value;
+                                const isApplied = appliedFocus === value;
+
+                                return (
+                                    <button
+                                        key={value}
+                                        type="button"
+                                        onClick={() => setDraftFocus(value)}
+                                        className={`rounded-[20px] border px-4 py-4 text-left transition-all ${
+                                            isSelected
+                                                ? 'border-[#6f4cff]/55 bg-[#6f4cff]/10 shadow-[0_0_0_1px_rgba(111,76,255,0.16)]'
+                                                : 'border-border/60 bg-background hover:border-[#6f4cff]/30 hover:bg-accent/35'
+                                        }`}
+                                    >
+                                        <div className="flex items-center justify-between gap-2">
+                                            <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[#6f4cff]/12 text-[#7c5cff]">
+                                                <Icon className="h-4 w-4" />
+                                            </div>
+                                            {isApplied ? (
+                                                <span className="rounded-full bg-[#6f4cff]/12 px-2 py-1 text-[10px] font-semibold uppercase tracking-[0.18em] text-[#7c5cff]">
+                                                    Active
+                                                </span>
+                                            ) : null}
+                                        </div>
+                                        <p className="mt-4 text-sm font-semibold text-foreground">{label}</p>
+                                        <p className="mt-1 max-w-[24rem] text-[12px] leading-5 text-muted-foreground">{description}</p>
+                                    </button>
+                                );
+                            })}
+                            </div>
+                        </div>
+
+                        <DialogFooter className="mt-4 border-t border-border/50 px-6 py-5 sm:px-7">
+                            <Button type="button" variant="outline" className="rounded-full" onClick={() => setShowFocusSetup(false)}>
+                                Cancel
+                            </Button>
+                            <Button type="button" onClick={handleApplyFocus} className="rounded-full px-5">
+                                Apply focus
+                            </Button>
+                        </DialogFooter>
+                    </div>
+                </DialogContent>
+            </Dialog>
         </div>
     );
 }

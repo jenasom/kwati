@@ -25,6 +25,7 @@ type PaymentProvider = {
     id: ProviderId;
     label: string;
     currency: string;
+    exchange_rate?: number | string | null;
 };
 
 type Capability = {
@@ -90,10 +91,25 @@ type PlansResponse = {
 
 // ─── helpers ──────────────────────────────────────────────────────────────────
 
-function formatPrice(value: number | string | null | undefined): string {
-    const n = Number(value ?? 0);
-    if (!Number.isFinite(n) || n <= 0) return 'Free';
-    return `$${n.toFixed(0)}`;
+function formatProviderPrice(value: number | string | null | undefined, provider?: PaymentProvider): string {
+    const amountUsd = Number(value ?? 0);
+    if (!Number.isFinite(amountUsd) || amountUsd <= 0) return 'Free';
+
+    const currency = provider?.currency?.toUpperCase() ?? 'USD';
+    const rate = Number(provider?.exchange_rate ?? 1);
+    const amount = provider?.id === 'paystack' && currency === 'NGN'
+        ? amountUsd * (Number.isFinite(rate) && rate > 0 ? rate : 1)
+        : amountUsd;
+
+    if (currency === 'USD') {
+        return `$${amount.toFixed(0)}`;
+    }
+
+    return `${currency} ${Math.round(amount).toLocaleString()}`;
+}
+
+function uniqueItems(items: string[]): string[] {
+    return Array.from(new Set(items.filter(Boolean)));
 }
 
 function formatLimit(used: number, limit?: number | null): string {
@@ -302,21 +318,21 @@ export function Component() {
 
                 {/* Plan cards */}
                 {plans.isLoading ? (
-                    <div className="grid gap-4 sm:grid-cols-3">
-                        {[0, 1, 2].map((i) => (
+                    <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+                        {[0, 1, 2, 3].map((i) => (
                             <div key={i} className="h-72 animate-pulse rounded-2xl border border-border/50 bg-card" />
                         ))}
                     </div>
                 ) : (
-                    <div className="grid gap-4 sm:grid-cols-3">
+                    <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
                         {plans.data?.plans?.map((plan) => {
                             const price = billingPeriod === 'yearly' ? plan.yearly_price : plan.monthly_price;
                             const isCurrent = currentPlanId === plan.id;
                             const isFeatured = plan.slug === 'pro';
-                            const allFeatures = [
+                            const allFeatures = uniqueItems([
                                 ...(plan.features ?? []),
                                 ...(plan.capabilities ?? []).filter((c) => c.enabled).map((c) => c.label),
-                            ].slice(0, 5);
+                            ]).slice(0, 8);
 
                             return (
                                 <div
@@ -349,10 +365,13 @@ export function Component() {
                                     {/* Price */}
                                     <div className="mt-4">
                                         <p className="text-[2rem] font-semibold tracking-tight text-foreground leading-none">
-                                            {formatPrice(price)}
+                                            {formatProviderPrice(price, providerMeta)}
                                         </p>
                                         <p className="mt-1 text-xs text-muted-foreground">
                                             per {billingPeriod === 'yearly' ? 'year' : 'month'}
+                                            {providerMeta?.id === 'paystack' && providerMeta.currency?.toUpperCase() === 'NGN'
+                                                ? ' via Paystack'
+                                                : ''}
                                         </p>
                                     </div>
 

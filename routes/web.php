@@ -97,6 +97,9 @@ Route::middleware(['web'])->group(function () {
     Route::get('/c/new', SpaController::class)->name('chat.new');
     Route::get('/c/{conversation}', SpaController::class)->name('chat.show');
     Route::post('/user/setting/language', [User::class, 'saveLanguage'])->name('user.setting.language')->withoutMiddleware(VerifyCsrfToken::class);
+    Route::get('/emails/connect/gmail/spa', [MailController::class, 'connectGmailForSpa'])->name('emails.connect.gmail.spa');
+    Route::get('/emails/connect/gmail/dev', [MailController::class, 'connectDevGmailForSpa'])->name('emails.connect.gmail.dev');
+    Route::get('/emails/callback/gmail', [MailController::class, 'gmailCallback'])->name('emails.callback.gmail');
 
     // Shared Conversation Routes (Public Access)
     Route::get('/share/{token}', SpaController::class)->name('share.view');
@@ -116,7 +119,6 @@ Route::middleware('auth')->group(function () {
 
     // Email OAuth routes
     Route::get('/emails/connect/gmail', [MailController::class, 'connectGmail'])->name('emails.connect.gmail');
-    Route::get('/emails/callback/gmail', [MailController::class, 'gmailCallback'])->name('emails.callback.gmail');
     Route::get('/emails/connect/outlook', [MailController::class, 'connectOutlook'])->name('emails.connect.outlook');
     Route::get('/emails/callback/outlook', [MailController::class, 'outlookCallback'])->name('emails.callback.outlook');
 });

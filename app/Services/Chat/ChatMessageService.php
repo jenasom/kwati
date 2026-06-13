@@ -81,6 +81,72 @@ class ChatMessageService
         ];
     }
 
+    public function analyzeSync(User $user, array $payload): array
+    {
+        $prepared = $this->queueSend($user, $payload);
+        /** @var Conversation $conversation */
+        $conversation = $prepared['conversation'];
+        /** @var ChatMessage $assistantMessage */
+        $assistantMessage = $prepared['assistant_message'];
+
+        $assistantMessage->loadMissing('conversation.user', 'replyTo.attachments');
+        $providerPayload = $this->buildAssistantPayload($assistantMessage);
+
+        try {
+            $response = $this->provider->generateResponse(
+                $this->buildProviderMessages($conversation),
+                [],
+                [
+                    'model' => $providerPayload['model'] ?? 'grok-4-fast-non-reasoning',
+                    'files' => $providerPayload['files'] ?? [],
+                    'user_name' => $conversation->user?->name,
+                    'auto_tools' => true,
+                ],
+            );
+
+            $assistantMarkdown = (string) ($response['content'] ?? '');
+
+            $assistantMessage->update([
+                'status' => 'completed',
+                'content_markdown' => $assistantMarkdown,
+                'content_text' => $this->composer->toPlainText($assistantMarkdown),
+                'error_message' => null,
+            ]);
+
+            $this->maybeAutoGenerateConversationTitle(
+                $conversation->fresh(),
+                $assistantMessage->fresh(['replyTo'])
+            );
+
+            if ($conversation->user) {
+                $tokensEstimate = (int) ceil(mb_strlen($assistantMessage->content_text ?: $assistantMarkdown) / 4);
+                $this->subscriptionService->recordRequest(
+                    $conversation->user,
+                    $tokensEstimate,
+                    [
+                        'model' => $assistantMessage->model,
+                        'message_type' => $assistantMessage->type,
+                        'provider' => $assistantMessage->provider,
+                        'stream' => false,
+                    ]
+                );
+            }
+        } catch (\Throwable $throwable) {
+            $assistantMessage->update([
+                'status' => 'failed',
+                'error_message' => $throwable->getMessage(),
+            ]);
+
+            throw $throwable;
+        }
+
+        return [
+            'conversation' => $conversation->fresh(),
+            'user_message' => $prepared['user_message'],
+            'assistant_message' => $assistantMessage->fresh(['attachments', 'toolRuns', 'sources']),
+        ];
+    }
+
     public function sendStreaming(User $user, array $payload, callable $emit): array
     {
         $prepared = $this->queueSend($user, $payload);
@@ -149,13 +215,14 @@ class ChatMessageService
                 }
 
                 if ($eventName === 'tool.started') {
-                    $toolRun = ChatToolRun::create([
-                        'chat_message_id' => $assistantMessage->id,
-                        'tool_name' => $data['tool_name'],
+                    $toolRun = $this->resolveToolRun($assistantMessage, (string) ($data['tool_name'] ?? 'tool'));
+                    $toolRun->update([
                         'status' => 'started',
-                        'summary' => $data['message'] ?? null,
-                        'arguments' => $data['arguments'] ?? null,
+                        'summary' => $data['message'] ?? $toolRun->summary,
+                        'arguments' => $data['arguments'] ?? $toolRun->arguments,
+                        'error_message' => null,
                     ]);
+                    $toolRun = $toolRun->fresh();
                     $data['tool_run_id'] = $toolRun->id;
                     $data['tool_run'] = $this->serializeToolRun($toolRun);
                 }
@@ -193,6 +260,34 @@ class ChatMessageService
                             'url' => $image['url'] ?? null,
                             'path' => $image['path'] ?? null,
                             'payload' => $image,
+                        ]);
+
+                        $emit('attachment.created', [
+                            'message_id' => $assistantMessage->id,
+                            'attachment' => [
+                                'id' => $attachment->id,
+                                'kind' => $attachment->kind,
+                                'name' => $attachment->name,
+                                'mime_type' => $attachment->mime_type,
+                                'size' => $attachment->size,
+                                'url' => $this->normalizeAttachmentUrl($attachment->url),
+                                'download_url' => route('chat.file.download', ['file' => $attachment->id]),
+                            ],
+                        ]);
+                    }
+
+                    foreach (($data['generated_videos'] ?? []) as $video) {
+                        $attachmentName = $video['filename'] ?? ('kwati-video-' . now()->format('Ymd-His') . '.mp4');
+
+                        $attachment = ChatMessageAttachment::create([
+                            'chat_message_id' => $assistantMessage->id,
+                            'kind' => 'video',
+                            'name' => $attachmentName,
+                            'mime_type' => $video['mime_type'] ?? 'video/mp4',
+                            'size' => $video['size'] ?? null,
+                            'url' => $video['url'] ?? null,
+                            'path' => $video['path'] ?? null,
+                            'payload' => $video,
                         ]);
 
                         $emit('attachment.created', [

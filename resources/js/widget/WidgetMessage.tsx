@@ -29,6 +29,7 @@ export function WidgetMessage({ message }: { message: Message }) {
     const isEmpty = !message.content;
     const attachments = message.attachments ?? [];
     const images = attachments.filter((attachment) => attachment.kind === 'image' || attachment.mime_type?.startsWith('image/'));
+    const videos = attachments.filter((attachment) => attachment.kind === 'video' || attachment.mime_type?.startsWith('video/'));
     const hasAttachments = attachments.length > 0;
     const hasToolRuns = Boolean(message.toolRuns?.length);
 
@@ -61,6 +62,27 @@ export function WidgetMessage({ message }: { message: Message }) {
                                         borderRadius: '14px',
                                         objectFit: 'contain',
                                         background: 'rgba(255,255,255,0.04)',
+                                    }}
+                                />
+                            ))}
+                        </div>
+                    ) : null}
+                    {videos.length > 0 ? (
+                        <div style={{ marginTop: message.content || images.length > 0 ? '10px' : 0, display: 'grid', gap: '10px' }}>
+                            {videos.map((attachment, index) => (
+                                <video
+                                    key={attachment.id || attachment.url || `video-${index}`}
+                                    src={attachment.url ?? undefined}
+                                    controls
+                                    playsInline
+                                    preload="metadata"
+                                    style={{
+                                        display: 'block',
+                                        width: '100%',
+                                        maxHeight: '320px',
+                                        borderRadius: '14px',
+                                        objectFit: 'contain',
+                                        background: '#000',
                                     }}
                                 />
                             ))}

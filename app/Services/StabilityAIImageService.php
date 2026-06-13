@@ -87,8 +87,9 @@ class StabilityAIImageService
         }
 
         $this->client = new Client([
-            'timeout' => 120,
-            'connect_timeout' => 30,
+            'timeout' => max(1, (int) config('services.stability_ai.image_timeout', 300)),
+            'read_timeout' => max(1, (int) config('services.stability_ai.image_read_timeout', 300)),
+            'connect_timeout' => max(1, (int) config('services.stability_ai.connect_timeout', 30)),
             'verify' => false,
             'headers' => [
                 'Authorization' => 'Bearer ' . $this->apiKey,
@@ -109,7 +110,20 @@ class StabilityAIImageService
         int $n = 1,
         array $options = []
     ): array {
-        $model = 'stable-image-ultra';
+        @set_time_limit(0);
+
+        $requestedModel = $model;
+        $model = (string) ($options['force_model'] ?? 'stable-image-ultra');
+
+        if (!isset($this->availableModels[$model])) {
+            Log::warning('Unsupported Stability AI image model requested, falling back to Ultra', [
+                'requested_model' => $requestedModel,
+                'forced_model' => $model,
+            ]);
+
+            $model = 'stable-image-ultra';
+        }
+
         try {
             $this->validateModel($model, 'text_to_image');
             $modelConfig = $this->availableModels[$model];
@@ -132,18 +146,20 @@ class StabilityAIImageService
             ]);
 
             // Generate images sequentially (v2beta only supports 1 per request)
+            $lastGenerationError = null;
             for ($i = 0; $i < $n; $i++) {
                 try {
                     $image = $this->generateSingleImage($prompt, $model, $options);
                     $images[] = $image;
                 } catch (\Exception $e) {
+                    $lastGenerationError = $e->getMessage();
                     Log::error("Failed to generate image {$i}: " . $e->getMessage());
                     // Continue with remaining images
                 }
             }
 
             if (empty($images)) {
-                throw new \Exception('Failed to generate any images');
+                throw new \Exception('Failed to generate any images' . ($lastGenerationError ? ": {$lastGenerationError}" : ''));
             }
 
             // Log successful API usage
@@ -214,6 +230,13 @@ class StabilityAIImageService
             ];
         }
 
+        if (isset($options['aspect_ratio']) && is_string($options['aspect_ratio']) && $options['aspect_ratio'] !== '') {
+            $multipart[] = [
+                'name' => 'aspect_ratio',
+                'contents' => $options['aspect_ratio']
+            ];
+        }
+
         // Add mode if specified (for some models)
         if (isset($options['mode'])) {
             $multipart[] = [
@@ -249,6 +272,17 @@ class StabilityAIImageService
             ]);
 
             throw new \Exception('API request failed: ' . $e->getMessage());
+        } catch (\GuzzleHttp\Exception\RequestException $e) {
+            $errorResponse = $e->getResponse();
+            $errorBody = $errorResponse ? trim($errorResponse->getBody()->getContents()) : '';
+
+            Log::error('Stability AI v2beta Request Error', [
+                'status' => $errorResponse?->getStatusCode(),
+                'message' => $e->getMessage(),
+                'response' => $errorBody,
+            ]);
+
+            throw new \Exception('API request failed: ' . $e->getMessage() . ($errorBody !== '' ? " Response: {$errorBody}" : ''));
         }
 
         $responseTime = (microtime(true) - $startTime) * 1000;
@@ -647,7 +681,7 @@ class StabilityAIImageService
         array $images,
         string $directory,
         string $prompt,
-        ?int $chatId = null,
+        string|int|null $chatId = null,
         string $model = 'unknown',
         string $operation = 'generate',
         array $metadata = []
@@ -1001,7 +1035,7 @@ class StabilityAIImageService
         string $prompt,
         string $directory,
         int $n = 1,
-        ?int $chatId = null,
+        string|int|null $chatId = null,
         array $options = []
     ): array {
         try {

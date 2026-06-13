@@ -5,10 +5,12 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\Email;
 use App\Models\EmailAccount;
+use App\Models\EmailResponse;
 use App\Services\EmailAutomationService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\URL;
 
 class EmailController extends Controller
 {
@@ -46,6 +48,18 @@ class EmailController extends Controller
                 'error' => 'Failed to fetch email accounts'
             ], 500);
         }
+    }
+
+    public function gmailConnectUrl(Request $request)
+    {
+        return response()->json([
+            'success' => true,
+            'url' => URL::temporarySignedRoute(
+                'emails.connect.gmail.spa',
+                now()->addMinutes(5),
+                ['user' => $request->user()->id]
+            ),
+        ]);
     }
 
     public function addAccount(Request $request)
@@ -252,14 +266,10 @@ class EmailController extends Controller
 
             $result = $this->emailAutomationService->sendEmail(
                 $account,
-                $request->to,
-                $request->subject,
-                $request->body,
-                $request->cc,
-                $request->bcc
+                $request->only(['to', 'subject', 'body', 'cc', 'bcc'])
             );
 
-            if ($result['success']) {
+            if ($result) {
                 return response()->json([
                     'success' => true,
                     'message' => 'Email sent successfully'
@@ -267,7 +277,7 @@ class EmailController extends Controller
             } else {
                 return response()->json([
                     'success' => false,
-                    'error' => $result['error']
+                    'error' => 'Failed to send email'
                 ], 500);
             }
         } catch (\Exception $e) {
@@ -309,20 +319,14 @@ class EmailController extends Controller
         try {
             $account = EmailAccount::where('user_id', Auth::id())->findOrFail($accountId);
 
-            $result = $this->emailAutomationService->syncEmails($account);
+            $result = $this->emailAutomationService->syncAccount($account);
 
-            if ($result['success']) {
-                return response()->json([
-                    'success' => true,
-                    'message' => 'Emails synced successfully',
-                    'synced_count' => $result['synced_count']
-                ]);
-            } else {
-                return response()->json([
-                    'success' => false,
-                    'error' => $result['error']
-                ], 500);
-            }
+            return response()->json([
+                'success' => true,
+                'message' => 'Emails synced successfully',
+                'synced_count' => $result['synced_count'],
+                'processed_count' => $result['processed_count'],
+            ]);
         } catch (\Exception $e) {
             Log::error('Error syncing emails: ' . $e->getMessage());
             return response()->json([
@@ -330,5 +334,160 @@ class EmailController extends Controller
                 'error' => 'Failed to sync emails'
             ], 500);
         }
+    }
+
+    public function agent(Request $request)
+    {
+        $request->validate([
+            'action' => 'required|in:sync,read_unread,analyze_unread,draft_reply,send_email,send_response',
+            'account_id' => 'nullable|integer|exists:email_accounts,id',
+            'email_id' => 'nullable|integer|exists:emails,id',
+            'response_id' => 'nullable|integer|exists:email_responses,id',
+            'limit' => 'nullable|integer|min:1|max:100',
+            'to' => 'nullable|array',
+            'to.*' => 'email',
+            'cc' => 'nullable|array',
+            'cc.*' => 'email',
+            'bcc' => 'nullable|array',
+            'bcc.*' => 'email',
+            'subject' => 'nullable|string|max:255',
+            'body' => 'nullable|string',
+            'tone' => 'nullable|string|max:40',
+            'length' => 'nullable|in:short,medium,long',
+            'style' => 'nullable|string|max:40',
+            'final_response' => 'nullable|string',
+        ]);
+
+        try {
+            return match ($request->input('action')) {
+                'sync' => $this->agentSync($request),
+                'read_unread' => $this->agentReadUnread($request),
+                'analyze_unread' => $this->agentAnalyzeUnread($request),
+                'draft_reply' => $this->agentDraftReply($request),
+                'send_email' => $this->agentSendEmail($request),
+                'send_response' => $this->agentSendResponse($request),
+            };
+        } catch (\Exception $e) {
+            Log::error('Email agent action failed: ' . $e->getMessage(), [
+                'user_id' => Auth::id(),
+                'action' => $request->input('action'),
+            ]);
+
+            return response()->json([
+                'success' => false,
+                'error' => 'Email agent action failed',
+                'message' => $e->getMessage(),
+            ], 500);
+        }
+    }
+
+    private function agentSync(Request $request)
+    {
+        $account = $this->ownedAccount($request->integer('account_id'));
+        $result = $this->emailAutomationService->syncAccount($account, $request->integer('limit', 25));
+
+        return response()->json([
+            'success' => true,
+            'message' => "Synced {$result['synced_count']} emails.",
+            'synced_count' => $result['synced_count'],
+            'processed_count' => $result['processed_count'],
+        ]);
+    }
+
+    private function agentReadUnread(Request $request)
+    {
+        $account = $this->ownedAccount($request->integer('account_id'));
+        $emails = $account->emails()
+            ->where('is_read', false)
+            ->latest('received_at')
+            ->limit($request->integer('limit', 10))
+            ->get();
+
+        return response()->json([
+            'success' => true,
+            'message' => "Found {$emails->count()} unread emails.",
+            'emails' => $emails,
+        ]);
+    }
+
+    private function agentAnalyzeUnread(Request $request)
+    {
+        $account = $this->ownedAccount($request->integer('account_id'));
+        $result = $this->emailAutomationService->analyzeUnreadForAccount($account, $request->integer('limit', 10));
+
+        return response()->json([
+            'success' => true,
+            'message' => "Analyzed {$result['processed_count']} unread emails.",
+            'processed_count' => $result['processed_count'],
+            'emails' => $result['emails'],
+        ]);
+    }
+
+    private function agentDraftReply(Request $request)
+    {
+        $email = $this->ownedEmail((int) $request->input('email_id'));
+        $response = $this->emailAutomationService->draftReply($email, $request->only(['tone', 'length', 'style']));
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Draft reply generated.',
+            'response' => $response,
+        ], 201);
+    }
+
+    private function agentSendEmail(Request $request)
+    {
+        $request->validate([
+            'account_id' => 'required|integer|exists:email_accounts,id',
+            'to' => 'required|array|min:1',
+            'subject' => 'required|string|max:255',
+            'body' => 'required|string',
+        ]);
+
+        $account = $this->ownedAccount($request->integer('account_id'));
+        $sent = $this->emailAutomationService->sendEmail($account, $request->only(['to', 'cc', 'bcc', 'subject', 'body']));
+
+        return response()->json([
+            'success' => $sent,
+            'message' => $sent ? 'Email sent.' : 'Email could not be sent.',
+        ], $sent ? 200 : 500);
+    }
+
+    private function agentSendResponse(Request $request)
+    {
+        $request->validate([
+            'response_id' => 'required|integer|exists:email_responses,id',
+        ]);
+
+        $response = EmailResponse::whereHas('email.emailAccount', function ($query) {
+            $query->where('user_id', Auth::id());
+        })->findOrFail($request->integer('response_id'));
+
+        if ($request->filled('final_response')) {
+            $response->update(['final_response' => $request->input('final_response')]);
+        }
+
+        $sent = $this->emailAutomationService->sendResponse($response);
+
+        return response()->json([
+            'success' => $sent,
+            'message' => $sent ? 'Response sent.' : 'Response could not be sent.',
+            'response' => $response->fresh(),
+        ], $sent ? 200 : 500);
+    }
+
+    private function ownedAccount(?int $accountId): EmailAccount
+    {
+        return EmailAccount::where('user_id', Auth::id())
+            ->when($accountId, fn ($query) => $query->where('id', $accountId))
+            ->where('is_active', true)
+            ->firstOrFail();
+    }
+
+    private function ownedEmail(int $emailId): Email
+    {
+        return Email::whereHas('emailAccount', function ($query) {
+            $query->where('user_id', Auth::id());
+        })->findOrFail($emailId);
     }
 }

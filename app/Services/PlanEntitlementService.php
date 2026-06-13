@@ -17,6 +17,14 @@ class PlanEntitlementService
             'label' => 'Image Generation',
             'description' => 'Allow users to generate images with AI models.',
         ],
+        'pdf_creation' => [
+            'label' => 'PDF Creation',
+            'description' => 'Allow users to create PDF documents from AI outputs.',
+        ],
+        'data_analysis' => [
+            'label' => 'Data Analysis',
+            'description' => 'Allow users to analyze uploaded or structured data.',
+        ],
         'api_access' => [
             'label' => 'API Access',
             'description' => 'Allow programmatic access to the platform APIs.',
@@ -26,8 +34,12 @@ class PlanEntitlementService
             'description' => 'Enable speech-based conversations and voice tools.',
         ],
         'email_automation' => [
-            'label' => 'Email Automation',
-            'description' => 'Enable email automation workflows.',
+            'label' => 'Email Integration',
+            'description' => 'Enable email integration and automation workflows.',
+        ],
+        'facebook_automation' => [
+            'label' => 'Facebook Automation',
+            'description' => 'Enable Facebook and Meta automation workflows.',
         ],
         'projects' => [
             'label' => 'Projects',

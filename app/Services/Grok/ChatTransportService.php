@@ -28,7 +28,7 @@ class ChatTransportService
         string $model = 'grok-4',
         ?array $format = null,
         array $files = [],
-        ?string $chatId = null,
+        string|int|null $chatId = null,
         ?string $detectedLanguage = null,
     ): void {
         $this->validateModel($model, $supportedModels);
@@ -82,7 +82,7 @@ class ChatTransportService
                 callback: $callback,
                 messages: $messages,
                 model: $model,
-                chatId: $chatId ? (int) $chatId : null,
+                chatId: $chatId,
                 files: $files,
             );
 
@@ -160,7 +160,7 @@ class ChatTransportService
         array $toolsToUse,
         string $model = 'grok-4',
         ?array $format = null,
-        ?int $chatId = null,
+        string|int|null $chatId = null,
     ): string {
         $this->validateModel($model, $supportedModels);
 

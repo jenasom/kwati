@@ -13,7 +13,7 @@ import {
     Smartphone,
     WandSparkles,
 } from 'lucide-react';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
 
@@ -68,6 +68,25 @@ type EmailAccountsResponse = {
     accounts: Array<{ id: number; email: string; provider: string; is_active: boolean }>;
 };
 
+type EmailAgentResponse = {
+    success: boolean;
+    message: string;
+    synced_count?: number;
+    processed_count?: number;
+    emails?: Array<{
+        id: number;
+        subject: string;
+        from?: { name?: string; email?: string };
+        received_at?: string;
+        ai_analysis?: {
+            sentiment?: string;
+            urgency_level?: string;
+            category?: string;
+            action_required?: boolean;
+        } | null;
+    }>;
+};
+
 // ─── config ───────────────────────────────────────────────────────────────────
 
 const platformConfig = {
@@ -101,6 +120,11 @@ const connectOptions = [
 
 export function Component() {
     const [searchParams, setSearchParams] = useSearchParams();
+    const [emailDraft, setEmailDraft] = useState({
+        to: '',
+        subject: '',
+        body: '',
+    });
 
     const meta = useQuery({
         queryKey: ['spa', 'meta', 'dashboard'],
@@ -124,6 +148,21 @@ export function Component() {
         },
     });
 
+    const emailAgentMutation = useMutation({
+        mutationFn: (payload: Record<string, unknown>) =>
+            apiRequest<EmailAgentResponse>('/api/email/agent', {
+                method: 'POST',
+                json: payload,
+            }),
+        onSuccess: (data) => {
+            toast.success(data.message || 'Email agent action completed.');
+            void queryClient.invalidateQueries({ queryKey: ['spa', 'email', 'accounts'] });
+        },
+        onError: (error) => {
+            toast.error(error instanceof ApiError ? error.message : 'Email agent action failed.');
+        },
+    });
+
     useEffect(() => {
         const status = searchParams.get('status');
         const message = searchParams.get('message');
@@ -137,6 +176,41 @@ export function Component() {
     }, [searchParams, setSearchParams]);
 
     const hasAccounts = (meta.data?.accounts.length ?? 0) > 0;
+    const firstEmailAccount = emails.data?.accounts.find((account) => account.is_active) ?? emails.data?.accounts[0];
+    const canUseEmailAgent = Boolean(firstEmailAccount);
+
+    const runEmailAgent = (action: 'sync' | 'read_unread' | 'analyze_unread') => {
+        if (!firstEmailAccount) {
+            toast.error('Connect an email account first.');
+            return;
+        }
+
+        emailAgentMutation.mutate({
+            action,
+            account_id: firstEmailAccount.id,
+            limit: action === 'sync' ? 25 : 10,
+        });
+    };
+
+    const sendAgentEmail = () => {
+        if (!firstEmailAccount) {
+            toast.error('Connect an email account first.');
+            return;
+        }
+
+        const recipients = emailDraft.to
+            .split(',')
+            .map((recipient) => recipient.trim())
+            .filter(Boolean);
+
+        emailAgentMutation.mutate({
+            action: 'send_email',
+            account_id: firstEmailAccount.id,
+            to: recipients,
+            subject: emailDraft.subject,
+            body: emailDraft.body,
+        });
+    };
 
     return (
         <div className="mx-auto w-full max-w-5xl space-y-8 py-2 pb-10">
@@ -376,6 +450,81 @@ export function Component() {
                             ) : (
                                 <p className="px-3 py-4 text-xs text-muted-foreground">No email accounts connected.</p>
                             )}
+                        </div>
+                    </div>
+
+                    <div className="rounded-xl border border-border/50 bg-card">
+                        <div className="border-b border-border/50 px-4 py-3">
+                            <p className="text-sm font-semibold text-foreground">Email agent</p>
+                            <p className="mt-0.5 text-xs text-muted-foreground">
+                                Read, analyze, draft, and send from the first active inbox.
+                            </p>
+                        </div>
+                        <div className="space-y-3 p-4">
+                            <div className="grid grid-cols-3 gap-2">
+                                {[
+                                    { action: 'sync' as const, label: 'Sync' },
+                                    { action: 'read_unread' as const, label: 'Read' },
+                                    { action: 'analyze_unread' as const, label: 'Analyze' },
+                                ].map(({ action, label }) => (
+                                    <button
+                                        key={action}
+                                        type="button"
+                                        disabled={!canUseEmailAgent || emailAgentMutation.isPending}
+                                        onClick={() => runEmailAgent(action)}
+                                        className="rounded-lg border border-border/60 px-3 py-2 text-xs font-medium text-foreground transition-colors hover:bg-accent disabled:cursor-not-allowed disabled:opacity-50"
+                                    >
+                                        {label}
+                                    </button>
+                                ))}
+                            </div>
+
+                            <div className="space-y-2">
+                                <input
+                                    type="email"
+                                    value={emailDraft.to}
+                                    onChange={(event) => setEmailDraft((current) => ({ ...current, to: event.target.value }))}
+                                    placeholder="recipient@example.com"
+                                    className="h-9 w-full rounded-lg border border-border bg-background px-3 text-xs text-foreground outline-none focus:border-primary"
+                                />
+                                <input
+                                    type="text"
+                                    value={emailDraft.subject}
+                                    onChange={(event) => setEmailDraft((current) => ({ ...current, subject: event.target.value }))}
+                                    placeholder="Subject"
+                                    className="h-9 w-full rounded-lg border border-border bg-background px-3 text-xs text-foreground outline-none focus:border-primary"
+                                />
+                                <textarea
+                                    value={emailDraft.body}
+                                    onChange={(event) => setEmailDraft((current) => ({ ...current, body: event.target.value }))}
+                                    placeholder="Message"
+                                    rows={4}
+                                    className="w-full resize-none rounded-lg border border-border bg-background px-3 py-2 text-xs text-foreground outline-none focus:border-primary"
+                                />
+                                <button
+                                    type="button"
+                                    disabled={!canUseEmailAgent || emailAgentMutation.isPending || !emailDraft.to || !emailDraft.subject || !emailDraft.body}
+                                    onClick={sendAgentEmail}
+                                    className="flex w-full items-center justify-center gap-2 rounded-lg bg-primary px-3 py-2 text-xs font-semibold text-primary-foreground transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-50"
+                                >
+                                    <Mail className="h-3.5 w-3.5" />
+                                    Send with agent
+                                </button>
+                            </div>
+
+                            {emailAgentMutation.data?.emails?.length ? (
+                                <div className="space-y-2 rounded-lg border border-border/50 bg-muted/20 p-2">
+                                    {emailAgentMutation.data.emails.slice(0, 3).map((email) => (
+                                        <div key={email.id} className="rounded-md bg-background/70 px-2 py-1.5">
+                                            <p className="truncate text-xs font-medium text-foreground">{email.subject || 'No subject'}</p>
+                                            <p className="mt-0.5 truncate text-[11px] text-muted-foreground">
+                                                {email.from?.email ?? 'Unknown sender'}
+                                                {email.ai_analysis?.urgency_level ? ` · ${email.ai_analysis.urgency_level} urgency` : ''}
+                                            </p>
+                                        </div>
+                                    ))}
+                                </div>
+                            ) : null}
                         </div>
                     </div>
 

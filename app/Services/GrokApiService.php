@@ -202,7 +202,7 @@ class GrokApiService
         ?string $customSystemPrompt = null,
         ?bool $callByName = false,
         ?string $userName = null,
-        ?string $chatId = null
+        string|int|null $chatId = null
     ): void {
         $filesForMessages = $this->filesForModelMessages($prompt, $files, $history);
         $model = $this->ensureVisionCapableModel($model, $filesForMessages);
@@ -232,7 +232,7 @@ class GrokApiService
     /**
      * Generate a non-streaming chat response using Grok API
      */
-    public function generateChat(string $prompt, string $model = 'grok-4', array $history = [], array $tools = [], ?array $format = null, array $files = [], ?string $customSystemPrompt = null, ?bool $callByName = false, ?string $userName = null, ?int $chatId = null): string
+    public function generateChat(string $prompt, string $model = 'grok-4', array $history = [], array $tools = [], ?array $format = null, array $files = [], ?string $customSystemPrompt = null, ?bool $callByName = false, ?string $userName = null, string|int|null $chatId = null): string
     {
         $filesForMessages = $this->filesForModelMessages($prompt, $files, $history);
         $model = $this->ensureVisionCapableModel($model, $filesForMessages);
@@ -493,7 +493,7 @@ class GrokApiService
         string $prompt,
         string $directory = '/user-content/images',
         int $n = 1,
-        ?int $chatId = null,
+        string|int|null $chatId = null,
         string $model = 'sd3.5',
         string $size = '1024x1024'
     ): array {
@@ -505,12 +505,12 @@ class GrokApiService
         return $this->assetWorkflowService->checkImageLimits($count, $user);
     }
 
-    private function generateWordDocument(array $arguments, ?int $chatId = null): array
+    private function generateWordDocument(array $arguments, string|int|null $chatId = null): array
     {
         return $this->assetWorkflowService->generateWordDocument($arguments, $chatId);
     }
 
-    public function generatePdfDocument(array $arguments, ?int $chatId = null): array
+    public function generatePdfDocument(array $arguments, string|int|null $chatId = null): array
     {
         return $this->assetWorkflowService->generatePdfDocument($arguments, $chatId);
     }

@@ -27,6 +27,8 @@ class ImageGenerationController extends Controller
 
     public function generate(Request $request)
     {
+        @set_time_limit(0);
+
         $request->validate([
             'prompt' => 'required|string|max:2000',
             'model' => 'nullable|string|in:dall-e-2,dall-e-3,gpt-image-1,grok-vision',

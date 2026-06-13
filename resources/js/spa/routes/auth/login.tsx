@@ -36,6 +36,21 @@ export function Component() {
         },
     });
 
+    const devLogin = useMutation({
+        mutationFn: () =>
+            apiRequest<{ redirect_to?: string; token: string }>('/api/session/dev-login', {
+                method: 'POST',
+            }),
+        onSuccess: async (data) => {
+            setAuthenticatedToken(data.token);
+            await queryClient.invalidateQueries({ queryKey: sessionQueryKey });
+            navigate(data.redirect_to || redirect);
+        },
+        onError: (mutationError) => {
+            setError(mutationError instanceof ApiError ? mutationError.message : 'Unable to use test login.');
+        },
+    });
+
     const onSubmit = (event: FormEvent) => {
         event.preventDefault();
         setError(null);
@@ -138,6 +153,18 @@ export function Component() {
                         )}
                     </button>
                 </form>
+
+                <button
+                    type="button"
+                    onClick={() => {
+                        setError(null);
+                        devLogin.mutate();
+                    }}
+                    disabled={devLogin.isPending}
+                    className="h-11 w-full rounded-xl border border-[#484848] bg-[#242424] text-sm font-medium text-foreground transition-colors hover:bg-[#303030] disabled:cursor-not-allowed disabled:opacity-60"
+                >
+                    {devLogin.isPending ? 'Opening test account...' : 'Continue as test user'}
+                </button>
 
                 <p className="text-center text-[13px] text-muted-foreground pt-2">
                     Don't have an account?{' '}

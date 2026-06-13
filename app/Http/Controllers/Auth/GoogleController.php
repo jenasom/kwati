@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Models\EmailAccount;
 use App\Support\AuthRedirect;
+use App\Support\OAuthDebugLogger;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Crypt;
@@ -28,9 +29,28 @@ class GoogleController extends Controller
 
         AuthRedirect::remember($request);
 
-        return Socialite::driver('google')
+        $redirect = Socialite::driver('google')
             ->scopes(['email', 'profile'])
             ->redirect();
+
+        OAuthDebugLogger::authorizationUrl(
+            'google_user_login.redirect',
+            $redirect->getTargetUrl(),
+            OAuthDebugLogger::googleUserAuthConfig(),
+            [
+                'GOOGLE_AUTH_CLIENT_ID',
+                'GOOGLE_AUTH_CLIENT_SECRET',
+                'GOOGLE_AUTH_REDIRECT_URI',
+                'GOOGLE_CLIENT_ID',
+                'GOOGLE_CLIENT_SECRET',
+            ],
+            [
+                'request_redirect' => $request->query('redirect'),
+                'link_email' => $request->query('link_email') === '1',
+            ]
+        );
+
+        return $redirect;
     }
 
     /**
@@ -40,11 +60,36 @@ class GoogleController extends Controller
     public function handleGoogleCallback(Request $request)
     {
         try {
+            OAuthDebugLogger::config(
+                'google_user_login.callback',
+                OAuthDebugLogger::googleUserAuthConfig(),
+                [
+                    'GOOGLE_AUTH_CLIENT_ID',
+                    'GOOGLE_AUTH_CLIENT_SECRET',
+                    'GOOGLE_AUTH_REDIRECT_URI',
+                    'GOOGLE_CLIENT_ID',
+                    'GOOGLE_CLIENT_SECRET',
+                ],
+                [
+                    'code_present' => $request->filled('code'),
+                    'error' => $request->query('error'),
+                    'request_redirect' => $request->query('redirect'),
+                ]
+            );
+
             $googleUser = Socialite::driver('google')->user();
 
             if (!$googleUser->email) {
                 throw new \Exception('Google account does not have an email address');
             }
+
+            Log::debug('OAuth debug token exchange result', [
+                'flow' => 'google_user_login.callback',
+                'email' => $googleUser->email,
+                'token_present' => ! empty($googleUser->token),
+                'refresh_token_present' => ! empty($googleUser->refreshToken),
+                'expires_in' => $googleUser->expiresIn ?? null,
+            ]);
 
             $user = User::where('email', $googleUser->email)->first();
 

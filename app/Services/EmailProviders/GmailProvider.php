@@ -6,6 +6,7 @@ use App\Models\Email;
 use App\Models\EmailAccount;
 use Google\Client;
 use Google\Service\Gmail;
+use App\Support\OAuthDebugLogger;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Log;
 
@@ -27,9 +28,9 @@ class GmailProvider implements EmailProviderInterface
         $this->client->setApplicationName('Email Automation App');
         $this->client->setScopes([Gmail::GMAIL_READONLY, Gmail::GMAIL_SEND]);
         $this->client->setAuthConfig([
-            'client_id' => config('services.google.client_id'),
-            'client_secret' => config('services.google.client_secret'),
-            'redirect_uri' => config('services.google.redirect_uri'),
+            'client_id' => config('services.email_automation.gmail.client_id'),
+            'client_secret' => config('services.email_automation.gmail.client_secret'),
+            'redirect_uri' => config('services.email_automation.gmail.redirect_uri'),
         ]);
 
         if ($this->account->credentials) {
@@ -42,6 +43,22 @@ class GmailProvider implements EmailProviderInterface
     public function authenticate(): string
     {
         $authUrl = $this->client->createAuthUrl();
+
+        OAuthDebugLogger::authorizationUrl(
+            'gmail_provider.authenticate',
+            $authUrl,
+            OAuthDebugLogger::gmailAutomationConfig(),
+            [
+                'EMAIL_AUTOMATION_GMAIL_CLIENT_ID',
+                'EMAIL_AUTOMATION_GMAIL_CLIENT_SECRET',
+                'EMAIL_AUTOMATION_GMAIL_REDIRECT_URI',
+                'GOOGLE_CLIENT_ID',
+                'GOOGLE_CLIENT_SECRET',
+                'GOOGLE_REDIRECT_URI',
+            ],
+            ['email_account_id' => $this->account->id]
+        );
+
         return $authUrl;
     }
 

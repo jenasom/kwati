@@ -3,7 +3,9 @@
 namespace App\Services;
 
 use App\Models\EmailAccount;
+use App\Models\Email;
 use App\Services\EmailProviders\EmailProviderInterface;
+use App\Support\OAuthDebugLogger;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Log;
 
@@ -44,6 +46,7 @@ class EmailProviderManager
     public function sendEmail(EmailAccount $account, array $data): bool
     {
         try {
+            $data = $this->normalizeSendData($data);
             $provider = $this->getProvider($account);
             $result = $provider->sendEmail($data);
 
@@ -54,6 +57,51 @@ class EmailProviderManager
             Log::error("Failed to send email from {$account->provider} account {$account->email_address}: " . $e->getMessage());
             throw $e;
         }
+    }
+
+    public function markAsRead(Email $email): bool
+    {
+        $email->markAsRead();
+
+        return true;
+    }
+
+    public function markAsUnread(Email $email): bool
+    {
+        $email->markAsUnread();
+
+        return true;
+    }
+
+    public function moveToFolder(Email $email, string $folder): bool
+    {
+        $folder = trim($folder);
+
+        if ($folder === '') {
+            return false;
+        }
+
+        $email->update(['folder' => $folder]);
+
+        return true;
+    }
+
+    public function addLabel(Email $email, string $label): bool
+    {
+        $label = trim($label);
+
+        if ($label === '') {
+            return false;
+        }
+
+        $labels = $email->labels ?? [];
+
+        if (! in_array($label, $labels, true)) {
+            $labels[] = $label;
+            $email->update(['labels' => $labels]);
+        }
+
+        return true;
     }
 
     /**
@@ -118,9 +166,23 @@ class EmailProviderManager
     private function exchangeGmailCode(string $code): array
     {
         $client = new \Google\Client();
-        $client->setClientId(config('services.google.client_id'));
-        $client->setClientSecret(config('services.google.client_secret'));
-        $client->setRedirectUri(config('services.google.redirect_uri'));
+        $client->setClientId(config('services.email_automation.gmail.client_id'));
+        $client->setClientSecret(config('services.email_automation.gmail.client_secret'));
+        $client->setRedirectUri(config('services.email_automation.gmail.redirect_uri'));
+
+        OAuthDebugLogger::config(
+            'gmail_provider.token_exchange',
+            OAuthDebugLogger::gmailAutomationConfig(),
+            [
+                'EMAIL_AUTOMATION_GMAIL_CLIENT_ID',
+                'EMAIL_AUTOMATION_GMAIL_CLIENT_SECRET',
+                'EMAIL_AUTOMATION_GMAIL_REDIRECT_URI',
+                'GOOGLE_CLIENT_ID',
+                'GOOGLE_CLIENT_SECRET',
+                'GOOGLE_REDIRECT_URI',
+            ],
+            ['code_present' => $code !== '']
+        );
 
         $token = $client->fetchAccessTokenWithAuthCode($code);
 
@@ -153,5 +215,16 @@ class EmailProviderManager
             'expires_at' => date('Y-m-d H:i:s', time() + $data['expires_in']),
             'token_type' => $data['token_type'],
         ];
+    }
+
+    private function normalizeSendData(array $data): array
+    {
+        foreach (['to', 'cc', 'bcc'] as $field) {
+            if (isset($data[$field]) && is_array($data[$field])) {
+                $data[$field] = implode(', ', array_filter($data[$field]));
+            }
+        }
+
+        return $data;
     }
 }

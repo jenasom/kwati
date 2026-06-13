@@ -114,6 +114,35 @@ class ToolRegistry
             [
                 'type' => 'function',
                 'function' => [
+                    'name' => 'generate_video',
+                    'description' => 'Generate a short video clip from a user prompt. Use this when the user explicitly asks to create, generate, make, or animate a video, clip, reel, scene, or moving visual.',
+                    'parameters' => [
+                        'type' => 'object',
+                        'properties' => [
+                            'user_prompt' => [
+                                'type' => 'string',
+                                'description' => 'The user\'s EXACT original prompt for video generation. Do not rewrite or expand it.',
+                            ],
+                            'motion' => [
+                                'type' => 'string',
+                                'description' => 'How much motion the video should have.',
+                                'enum' => ['low', 'medium', 'high'],
+                                'default' => 'medium',
+                            ],
+                            'seed' => [
+                                'type' => 'integer',
+                                'description' => 'Optional seed for repeatable generation.',
+                                'minimum' => 0,
+                                'maximum' => 4294967294,
+                            ],
+                        ],
+                        'required' => ['user_prompt'],
+                    ],
+                ],
+            ],
+            [
+                'type' => 'function',
+                'function' => [
                     'name' => 'generate_pdf_document',
                     'description' => 'Generate a PDF document. Use ONLY when the user explicitly requests a PDF file. For all other document requests (reports, proposals, letters, etc.) use generate_word_document instead.',
                     'parameters' => [

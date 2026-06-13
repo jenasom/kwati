@@ -72,6 +72,8 @@ class MessageController extends Controller
         $validated = $this->withDefaultAttachmentPrompt($validated);
 
         return response()->stream(function () use ($request, $validated): void {
+            @set_time_limit(0);
+
             $emit = function (string $event, array $payload): void {
                 echo "event: {$event}\n";
                 echo 'data: ' . json_encode($payload, JSON_UNESCAPED_SLASHES) . "\n\n";
@@ -120,6 +122,8 @@ class MessageController extends Controller
     public function regenerateStream(Request $request, ChatMessage $message): StreamedResponse
     {
         return response()->stream(function () use ($request, $message): void {
+            @set_time_limit(0);
+
             $emit = function (string $event, array $payload): void {
                 echo "event: {$event}\n";
                 echo 'data: ' . json_encode($payload, JSON_UNESCAPED_SLASHES) . "\n\n";

@@ -8,7 +8,17 @@ import { wayfinder } from '@laravel/vite-plugin-wayfinder';
 export default defineConfig({
     server: {
         watch: {
-            ignored: ['**/vendor/**', '**/node_modules/**', '**/storage/**', '**/.git/**'],
+            ignored: [
+                '**/vendor/**',
+                '**/node_modules/**',
+                '**/storage/**',
+                '**/.git/**',
+                '**/*.log',
+                '**/*.err.log',
+                'laravel-server*.log',
+                'laravel-server*.err.log',
+                'vite*.log',
+            ],
         },
     },
     plugins: [
